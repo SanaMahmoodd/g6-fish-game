@@ -2,3 +2,5 @@
 .godot/
 /android/
 *.gguf
+
+/addons/nobodywho/~*.dll
