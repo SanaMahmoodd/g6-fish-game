@@ -1,0 +1,160 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/pause.tscn" id="dialog"]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/waiting_hud.tscn" id="hud"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl_lagoon.png" id="lagoon"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/exit_beacon.svg" id="exit"]
+
+[sub_resource type="StyleBoxFlat" id="Shell"]
+bg_color = Color(0.036,0.158,0.194,0.981)
+border_color = Color(0.38,0.567,0.525,1)
+border_width_left = 1
+content_margin_left = 32.0
+border_width_right = 1
+content_margin_right = 32.0
+border_width_top = 1
+content_margin_top = 24.0
+border_width_bottom = 1
+content_margin_bottom = 24.0
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+shadow_color = Color(0.01,0.07,0.09,0.32)
+shadow_size = 9
+shadow_offset = Vector2(0,5)
+
+
+[node name="WaitingForPartner" type="Control"]
+mouse_filter = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+texture_filter = 2
+
+[node name="Background" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+unique_name_in_owner = true
+mouse_filter = 2
+texture = ExtResource("lagoon")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Exit" type="TextureRect" parent="."]
+offset_left = 921.0
+offset_top = 235.0
+offset_right = 1014.0
+offset_bottom = 332.0
+texture = ExtResource("exit")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+
+[node name="Water" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Fish" type="Sprite2D" parent="Water"]
+position = Vector2(932,318)
+scale = Vector2(0.185, 0.185)
+texture = ExtResource("atlas")
+region_enabled = true
+region_rect = Rect2(95, 34, 830, 610)
+region_filter_clip_enabled = true
+
+[node name="Partner" type="Sprite2D" parent="Water"]
+position = Vector2(606,391)
+scale = Vector2(0.16,0.16)
+texture = ExtResource("atlas")
+region_enabled = true
+region_rect = Rect2(1340,136,710,467)
+region_filter_clip_enabled = true
+
+
+[node name="ExitNotice" type="Panel" parent="."]
+offset_left = 52.0
+offset_top = 447.0
+offset_right = 676.0
+offset_bottom = 586.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Shell")
+
+[node name="Counter" type="Label" parent="ExitNotice"]
+offset_left = 24.0
+offset_top = 10.0
+offset_right = 601.0
+offset_bottom = 39.0
+text = "EXIT  /  1 OF 2 DIVERS"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.68,0.91,0.78,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Title" type="Label" parent="ExitNotice"]
+offset_left = 23.0
+offset_top = 38.0
+offset_right = 600.0
+offset_bottom = 86.0
+text = "Waiting for your partner"
+theme_override_font_sizes/font_size = 33
+theme_override_colors/font_color = Color(0.92,0.94,0.83,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Detail" type="Label" parent="ExitNotice"]
+offset_left = 25.0
+offset_top = 88.0
+offset_right = 602.0
+offset_bottom = 123.0
+text = "You reached the exit. Your partner is still swimming."
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.92,0.94,0.83,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+
+
+[node name="Overlay" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HUD" parent="Overlay" instance=ExtResource("hud")]
+unique_name_in_owner = true
+
+[node name="Shade" parent="Overlay" instance=ExtResource("dialog")]
+visible = false
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/Shade" method="show"]
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/HUD" method="hide"]
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/Shade/Center/Card/Actions/Continue" method="grab_focus"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/HUD" method="show"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/Shade" method="hide"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Leave" to="Overlay/HUD" method="show"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Leave" to="Overlay/Shade" method="hide"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/HUD/Frame/Pause" method="grab_focus"]

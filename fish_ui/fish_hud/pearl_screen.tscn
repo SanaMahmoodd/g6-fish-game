@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/pause.tscn" id="dialog"]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/game_hud.tscn" id="hud"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl_lagoon.png" id="lagoon"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="pearl"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/exit_beacon.svg" id="exit"]
+
+[node name="PearlScreen" type="Control"]
+mouse_filter = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+texture_filter = 2
+
+[node name="Background" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+unique_name_in_owner = true
+mouse_filter = 2
+texture = ExtResource("lagoon")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Exit" type="TextureRect" parent="."]
+offset_left = 921.0
+offset_top = 235.0
+offset_right = 1014.0
+offset_bottom = 332.0
+texture = ExtResource("exit")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+
+[node name="Water" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Fish" type="Sprite2D" parent="Water"]
+position = Vector2(292, 337)
+scale = Vector2(0.185, 0.185)
+texture = ExtResource("atlas")
+region_enabled = true
+region_rect = Rect2(95, 34, 830, 610)
+region_filter_clip_enabled = true
+
+[node name="Partner" type="Sprite2D" parent="Water"]
+position = Vector2(365,423)
+scale = Vector2(0.16,0.16)
+texture = ExtResource("atlas")
+region_enabled = true
+region_rect = Rect2(1340,136,710,467)
+region_filter_clip_enabled = true
+
+
+[node name="Pearl1" type="Sprite2D" parent="Water"]
+position = Vector2(465,278)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl2" type="Sprite2D" parent="Water"]
+position = Vector2(649,199)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl3" type="Sprite2D" parent="Water"]
+position = Vector2(842,288)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl4" type="Sprite2D" parent="Water"]
+position = Vector2(731,420)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl5" type="Sprite2D" parent="Water"]
+position = Vector2(495,445)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Overlay" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HUD" parent="Overlay" instance=ExtResource("hud")]
+unique_name_in_owner = true
+
+[node name="Shade" parent="Overlay" instance=ExtResource("dialog")]
+visible = false
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/Shade" method="show"]
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/HUD" method="hide"]
+
+[connection signal="pressed" from="Overlay/HUD/Frame/Pause" to="Overlay/Shade/Center/Card/Actions/Continue" method="grab_focus"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/HUD" method="show"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/Shade" method="hide"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Leave" to="Overlay/HUD" method="show"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Leave" to="Overlay/Shade" method="hide"]
+
+[connection signal="pressed" from="Overlay/Shade/Center/Card/Actions/Continue" to="Overlay/HUD/Frame/Pause" method="grab_focus"]

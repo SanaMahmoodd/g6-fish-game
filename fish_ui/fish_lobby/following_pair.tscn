@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="AnimationLibrary" path="res://fish_ui/fish_lobby/follow_paths.tres" id="swim"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/swimming/gold.tscn" id="gold"]
+[ext_resource type="PackedScene" path="res://fish_ui/swimming/blue.tscn" id="blue"]
+
+[node name="FollowingPair" type="Node2D"]
+
+[node name="Depth" type="Node2D" parent="."]
+position = Vector2(0,22)
+
+[node name="Blue" type="Node2D" parent="Depth"]
+position = Vector2(737.441,128.539)
+
+[node name="Body" parent="Depth/Blue" instance=ExtResource("blue")]
+scale = Vector2(0.4,0.4)
+
+[node name="Swim" type="AnimationPlayer" parent="Depth/Blue"]
+libraries = {&"": ExtResource("swim")}
+autoplay = "start_behind"
+
+[node name="Gold" type="Node2D" parent="."]
+position = Vector2(874.932,150.511)
+
+[node name="Body" parent="Gold" instance=ExtResource("gold")]
+scale = Vector2(0.5,0.5)
+
+[node name="Swim" type="AnimationPlayer" parent="Gold"]
+libraries = {&"": ExtResource("swim")}
+autoplay = "patrol"
+
+[node name="FollowPearl1" type="Timer" parent="."]
+wait_time = 1.35
+one_shot = true
+
+[node name="FollowPearl2" type="Timer" parent="."]
+wait_time = 1.35
+one_shot = true
+
+[node name="FollowPearl3" type="Timer" parent="."]
+wait_time = 1.35
+one_shot = true
+
+[connection signal="timeout" from="FollowPearl1" to="Depth/Blue/Swim" method="play" binds=[&"pearl1", 1.28]]
+
+[connection signal="timeout" from="FollowPearl2" to="Depth/Blue/Swim" method="play" binds=[&"pearl2", 1.28]]
+
+[connection signal="timeout" from="FollowPearl3" to="Depth/Blue/Swim" method="play" binds=[&"pearl3", 1.28]]

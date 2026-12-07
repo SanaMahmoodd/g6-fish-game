@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/bubble.png" id="bubble"]
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0,0.07,0.76,1)
+colors = PackedColorArray(1,1,1,0, 1,1,1,0.89, 1,1,1,0.82, 1,1,1,0)
+
+[node name="Bubbles" type="Node2D"]
+
+[node name="Mist" type="CPUParticles2D" parent="."]
+position = Vector2(576, 670)
+texture = ExtResource("bubble")
+amount = 50
+lifetime = 13.0
+preprocess = 12.5
+local_coords = true
+randomness = 0.58
+emission_shape = 3
+emission_rect_extents = Vector2(554,18)
+direction = Vector2(0,-1)
+spread = 7.0
+gravity = Vector2(0, -2)
+initial_velocity_min = 40
+initial_velocity_max = 61
+scale_amount_min = 0.1
+scale_amount_max = 0.4
+color = Color(0.93,1,0.99,0.83)
+color_ramp = SubResource("Fade")
+
+[node name="ReefBubbles" type="CPUParticles2D" parent="."]
+position = Vector2(805, 670)
+texture = ExtResource("bubble")
+amount = 17
+lifetime = 13.0
+preprocess = 12.5
+local_coords = true
+randomness = 0.58
+emission_shape = 3
+emission_rect_extents = Vector2(234,18)
+direction = Vector2(0,-1)
+spread = 7.0
+gravity = Vector2(0, -2)
+initial_velocity_min = 38
+initial_velocity_max = 58
+scale_amount_min = 0.33
+scale_amount_max = 0.68
+color = Color(0.93,1,0.99,0.83)
+color_ramp = SubResource("Fade")

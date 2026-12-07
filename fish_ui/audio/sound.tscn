@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/reef_drift.ogg" id="Music"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/soft_tap.wav" id="Touch"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/pearl_chime.wav" id="Pearl"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/stage_current.wav" id="Stage"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/dive_complete.wav" id="Complete"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/dive_end.wav" id="End"]
+
+[sub_resource type="Animation" id="MusicLevel"]
+resource_name = "MusicLevel"
+length = 100.0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Music:volume_linear")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+
+[sub_resource type="AnimationLibrary" id="MusicLevelLibrary"]
+_data = {&"MusicLevel": SubResource("MusicLevel")}
+
+[sub_resource type="Animation" id="EffectsLevel"]
+resource_name = "EffectsLevel"
+length = 100.0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Touch:volume_linear")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Pearl:volume_linear")
+tracks/1/interp = 1
+tracks/1/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Stage:volume_linear")
+tracks/2/interp = 1
+tracks/2/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Complete:volume_linear")
+tracks/3/interp = 1
+tracks/3/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+tracks/4/type = "value"
+tracks/4/path = NodePath("End:volume_linear")
+tracks/4/interp = 1
+tracks/4/keys = {"times": PackedFloat32Array(0,100), "transitions": PackedFloat32Array(1,1), "update": 0, "values": [0.0, 1.0]}
+
+[sub_resource type="AnimationLibrary" id="EffectsLevelLibrary"]
+_data = {&"EffectsLevel": SubResource("EffectsLevel")}
+
+[node name="Sound" type="Node"]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Music")
+volume_linear = 0.55
+autoplay = true
+
+[node name="Touch" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Touch")
+volume_linear = 0.65
+
+[node name="Pearl" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Pearl")
+volume_linear = 0.65
+
+[node name="Stage" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Stage")
+volume_linear = 0.65
+
+[node name="Complete" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Complete")
+volume_linear = 0.65
+
+[node name="End" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("End")
+volume_linear = 0.65
+
+[node name="MusicLevel" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("MusicLevelLibrary")}
+assigned_animation = &"MusicLevel"
+
+[node name="EffectsLevel" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("EffectsLevelLibrary")}
+assigned_animation = &"EffectsLevel"
