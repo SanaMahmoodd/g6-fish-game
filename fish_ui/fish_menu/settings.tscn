@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[node name="Settings" type="ColorRect"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = true
+color = Color(0.01961, 0.13725, 0.17647, 0.78824)
+theme = ExtResource("theme")
+
+[node name="Modal" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+offset_left = -216.0
+offset_top = -209.0
+offset_right = 216.0
+offset_bottom = 209.0
+custom_minimum_size = Vector2(432, 0)
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+
+[node name="SettingsPage" type="VBoxContainer" parent="Modal"]
+unique_name_in_owner = true
+visible = true
+theme_override_constants/separation = 13
+
+[node name="Title" type="Label" parent="Modal/SettingsPage"]
+text = "Settings"
+theme_override_font_sizes/font_size = 35
+theme_override_fonts/font = ExtResource("bold")
+theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+
+[node name="MusicRow" type="HBoxContainer" parent="Modal/SettingsPage"]
+
+[node name="MusicLabel" type="Label" parent="Modal/SettingsPage/MusicRow"]
+size_flags_horizontal = 3
+text = "Music volume"
+
+[node name="MusicValue" type="SpinBox" parent="Modal/SettingsPage/MusicRow"]
+unique_name_in_owner = true
+value = 55.0
+step = 5.0
+suffix = "%"
+custom_minimum_size = Vector2(100, 32)
+theme_override_colors/font_color = Color(1, 0.79608, 0.57647, 1)
+
+[node name="Music" type="HSlider" parent="Modal/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 27)
+mouse_default_cursor_shape = 2
+step = 5.0
+value = 55.0
+focus_neighbor_top = NodePath("../Back")
+focus_neighbor_bottom = NodePath("../Volume")
+
+[node name="VolumeRow" type="HBoxContainer" parent="Modal/SettingsPage"]
+
+[node name="VolumeLabel" type="Label" parent="Modal/SettingsPage/VolumeRow"]
+size_flags_horizontal = 3
+text = "Sound effects"
+
+[node name="VolumeValue" type="SpinBox" parent="Modal/SettingsPage/VolumeRow"]
+unique_name_in_owner = true
+value = 65.0
+step = 5.0
+suffix = "%"
+custom_minimum_size = Vector2(100, 32)
+theme_override_colors/font_color = Color(1, 0.79608, 0.57647, 1)
+
+[node name="Volume" type="HSlider" parent="Modal/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 27)
+mouse_default_cursor_shape = 2
+step = 5.0
+value = 65.0
+focus_neighbor_top = NodePath("../Music")
+focus_neighbor_bottom = NodePath("../MotionRow/MotionToggle")
+
+[node name="MotionRow" type="HBoxContainer" parent="Modal/SettingsPage"]
+theme_override_constants/separation = 16
+
+[node name="MotionLabel" type="Label" parent="Modal/SettingsPage/MotionRow"]
+size_flags_horizontal = 3
+text = "Water motion"
+
+[node name="MotionToggle" type="CheckButton" parent="Modal/SettingsPage/MotionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+toggle_mode = true
+button_pressed = true
+focus_neighbor_top = NodePath("../../Volume")
+focus_neighbor_bottom = NodePath("../../Back")
+theme_type_variation = &"ToggleButton"
+mouse_default_cursor_shape = 2
+text = ""
+
+[node name="Space" type="Control" parent="Modal/SettingsPage"]
+custom_minimum_size = Vector2(0, 2)
+mouse_filter = 2
+
+[node name="Back" type="Button" parent="Modal/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+focus_neighbor_top = NodePath("../MotionRow/MotionToggle")
+focus_neighbor_bottom = NodePath("../Music")
+theme_type_variation = &"PlayButton"
+mouse_default_cursor_shape = 2
+text = "Back to menu"
+
+[connection signal="value_changed" from="Modal/SettingsPage/Volume" to="Modal/SettingsPage/VolumeRow/VolumeValue" method="set_value_no_signal"]
+
+[connection signal="value_changed" from="Modal/SettingsPage/VolumeRow/VolumeValue" to="Modal/SettingsPage/Volume" method="set_value_no_signal"]
+
+[connection signal="value_changed" from="Modal/SettingsPage/Music" to="Modal/SettingsPage/MusicRow/MusicValue" method="set_value_no_signal"]
+
+[connection signal="value_changed" from="Modal/SettingsPage/MusicRow/MusicValue" to="Modal/SettingsPage/Music" method="set_value_no_signal"]

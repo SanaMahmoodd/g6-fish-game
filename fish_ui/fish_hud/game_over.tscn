@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="gem"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl_lagoon.png" id="lagoon"]
+
+[sub_resource type="StyleBoxFlat" id="Shell"]
+bg_color = Color(0.036,0.158,0.194,0.981)
+border_color = Color(0.38,0.567,0.525,1)
+border_width_left = 1
+content_margin_left = 32.0
+border_width_right = 1
+content_margin_right = 32.0
+border_width_top = 1
+content_margin_top = 24.0
+border_width_bottom = 1
+content_margin_bottom = 24.0
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+shadow_color = Color(0.01,0.07,0.09,0.32)
+shadow_size = 9
+shadow_offset = Vector2(0,5)
+
+[sub_resource type="StyleBoxFlat" id="Inset"]
+bg_color = Color(0.062,0.223,0.25,1)
+border_color = Color(0.177,0.357,0.36,1)
+border_width_left = 1
+content_margin_left = 12.0
+border_width_right = 1
+content_margin_right = 12.0
+border_width_top = 1
+content_margin_top = 8.0
+border_width_bottom = 1
+content_margin_bottom = 8.0
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+
+[node name="GameOver" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Reef" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("lagoon")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Veil" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.018,0.121,0.145,0.49)
+mouse_filter = 2
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(470, 0)
+theme_override_styles/panel = SubResource("Shell")
+
+[node name="Summary" type="VBoxContainer" parent="Center/Card"]
+theme_override_constants/separation = 13
+
+[node name="Pearls" type="HBoxContainer" parent="Center/Card/Summary"]
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Pearl1" type="TextureRect" parent="Center/Card/Summary/Pearls"]
+custom_minimum_size = Vector2(34,34)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Pearl2" type="TextureRect" parent="Center/Card/Summary/Pearls"]
+custom_minimum_size = Vector2(34,34)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Pearl3" type="TextureRect" parent="Center/Card/Summary/Pearls"]
+custom_minimum_size = Vector2(34,34)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Pearl4" type="TextureRect" parent="Center/Card/Summary/Pearls"]
+custom_minimum_size = Vector2(34,34)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Pearl5" type="TextureRect" parent="Center/Card/Summary/Pearls"]
+custom_minimum_size = Vector2(34,34)
+texture = ExtResource("gem")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Center/Card/Summary"]
+text = "Game Over"
+theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(1.0,0.945,0.837,1)
+mouse_filter = 2
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("bold")
+theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+
+[node name="Reason" type="Label" parent="Center/Card/Summary"]
+custom_minimum_size = Vector2(380,0)
+autowrap_mode = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.77,0.88,0.83,1)
+text = "Time ran out before both divers reached the exit."
+mouse_filter = 2
+
+
+[node name="Stats" type="HBoxContainer" parent="Center/Card/Summary"]
+theme_override_constants/separation = 12
+
+[node name="Score" type="PanelContainer" parent="Center/Card/Summary/Stats"]
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("Inset")
+
+[node name="Values" type="VBoxContainer" parent="Center/Card/Summary/Stats/Score"]
+theme_override_constants/separation = 0
+
+[node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
+text = "Divers at exit"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.75,0.878,0.82,1)
+mouse_filter = 2
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
+text = "1 / 2"
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1.0,0.756,0.51,1)
+mouse_filter = 2
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Count" type="PanelContainer" parent="Center/Card/Summary/Stats"]
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("Inset")
+
+[node name="Values" type="VBoxContainer" parent="Center/Card/Summary/Stats/Count"]
+theme_override_constants/separation = 0
+
+[node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Count/Values"]
+text = "Team pearls"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.75,0.878,0.82,1)
+mouse_filter = 2
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Center/Card/Summary/Stats/Count/Values"]
+text = "5 / 5"
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1.0,0.756,0.51,1)
+mouse_filter = 2
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="SharedTime" type="Label" parent="Center/Card/Summary"]
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1,0.68,0.50,1)
+text = "TEAM TIME   00:00"
+mouse_filter = 2
+
+
+[node name="Gap" type="Control" parent="Center/Card/Summary"]
+custom_minimum_size = Vector2(0,1)
+mouse_filter = 2
+
+[node name="Again" type="Button" parent="Center/Card/Summary"]
+text = "Retry stage"
+custom_minimum_size = Vector2(0,45)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
+
+[node name="Lobby" type="Button" parent="Center/Card/Summary"]
+text = "Back to lobby"
+custom_minimum_size = Vector2(0,41)
+mouse_default_cursor_shape = 2

@@ -1,0 +1,483 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/rendezvous.png" id="reef"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/players.svg" id="players"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_lobby/following_pair.tscn" id="pair"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="pearl"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+bg_color = Color(0.0431, 0.2039, 0.2392, 0.9608)
+border_color = Color(0.2824, 0.5020, 0.4745, 1.0000)
+border_width_left = 1
+content_margin_left = 22.0
+border_width_top = 1
+content_margin_top = 16.0
+border_width_right = 1
+content_margin_right = 22.0
+border_width_bottom = 1
+content_margin_bottom = 18.0
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[sub_resource type="StyleBoxFlat" id="Field"]
+bg_color = Color(0.0353, 0.1725, 0.2078, 1.0000)
+border_color = Color(0.3451, 0.5686, 0.5490, 1.0000)
+border_width_left = 1
+content_margin_left = 12.0
+border_width_top = 1
+content_margin_top = 6.0
+border_width_right = 1
+content_margin_right = 12.0
+border_width_bottom = 1
+content_margin_bottom = 6.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="ActiveField"]
+bg_color = Color(0.0392, 0.2000, 0.2353, 1.0000)
+border_color = Color(0.9725, 0.7765, 0.5529, 1.0000)
+border_width_left = 1
+content_margin_left = 12.0
+border_width_top = 1
+content_margin_top = 6.0
+border_width_right = 1
+content_margin_right = 12.0
+border_width_bottom = 1
+content_margin_bottom = 6.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="FontVariation" id="Spaced"]
+base_font = ExtResource("bold")
+spacing_glyph = 2
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.43, 0.68, 1)
+colors = PackedColorArray(0.009, 0.077, 0.09, 0.76, 0.009, 0.077, 0.09, 0.52, 0.009, 0.077, 0.09, 0, 0.009, 0.077, 0.09, 0)
+
+[sub_resource type="GradientTexture2D" id="Veil"]
+gradient = SubResource("Fade")
+width = 512
+height = 4
+fill_to = Vector2(1, 0)
+
+[node name="Lobby" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 2
+theme = ExtResource("theme")
+
+[node name="Rendezvous" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("reef")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Aquarium" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Pearl1" type="Sprite2D" parent="Aquarium"]
+position = Vector2(694,151)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl2" type="Sprite2D" parent="Aquarium"]
+position = Vector2(955,320)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="Pearl3" type="Sprite2D" parent="Aquarium"]
+position = Vector2(824,441)
+scale = Vector2(0.54,0.54)
+texture = ExtResource("pearl")
+
+[node name="School" parent="Aquarium" instance=ExtResource("pair")]
+
+[node name="Guide1" type="TextureButton" parent="Aquarium"]
+offset_left = 669.0
+offset_top = 126.0
+offset_right = 719.0
+offset_bottom = 176.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+accessibility_name = "Guide the fish to pearl 1"
+
+[node name="Guide2" type="TextureButton" parent="Aquarium"]
+offset_left = 930.0
+offset_top = 295.0
+offset_right = 980.0
+offset_bottom = 345.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+accessibility_name = "Guide the fish to pearl 2"
+
+[node name="Guide3" type="TextureButton" parent="Aquarium"]
+offset_left = 799.0
+offset_top = 416.0
+offset_right = 849.0
+offset_bottom = 466.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+accessibility_name = "Guide the fish to pearl 3"
+
+[node name="Luminance" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("Veil")
+expand_mode = 1
+
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Stage"]
+theme_override_constants/separation = 9
+unique_name_in_owner = true
+offset_left = 62.0
+offset_top = 105.0
+offset_right = 525.0
+
+[node name="Eyebrow" type="HBoxContainer" parent="Stage/Column"]
+theme_override_constants/separation = 8
+
+[node name="PlayersIcon" type="TextureRect" parent="Stage/Column/Eyebrow"]
+custom_minimum_size = Vector2(23, 23)
+mouse_filter = 2
+texture = ExtResource("players")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Mode" type="Label" parent="Stage/Column/Eyebrow"]
+text = "MULTIPLAYER"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7490, 0.9020, 0.8314, 1.0000)
+theme_override_fonts/font = SubResource("Spaced")
+
+[node name="Title" type="Label" parent="Stage/Column"]
+text = "Reef Lobby"
+theme_override_font_sizes/font_size = 58
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+unique_name_in_owner = true
+theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+
+[node name="Intro" type="Label" parent="Stage/Column"]
+text = "Create a room or dive in with a friend."
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.8510, 0.9137, 0.8510, 1.0000)
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="BreathingRoom" type="Control" parent="Stage/Column"]
+custom_minimum_size = Vector2(0, 4)
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Stage/Column"]
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Form" type="VBoxContainer" parent="Stage/Column/Card"]
+theme_override_constants/separation = 9
+unique_name_in_owner = true
+
+[node name="NameLabel" type="Label" parent="Stage/Column/Card/Form"]
+text = "Player name"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Nickname" type="LineEdit" parent="Stage/Column/Card/Form"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 43)
+placeholder_text = "Your name"
+max_length = 20
+theme_override_styles/normal = SubResource("Field")
+theme_override_styles/focus = SubResource("ActiveField")
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_colors/font_placeholder_color = Color(0.6824, 0.7922, 0.7686, 1.0000)
+
+[node name="CodeBlock" type="VBoxContainer" parent="Stage/Column/Card/Form"]
+theme_override_constants/separation = 5
+unique_name_in_owner = true
+visible = false
+
+[node name="CodeLabel" type="Label" parent="Stage/Column/Card/Form/CodeBlock"]
+text = "Room code"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Code" type="LineEdit" parent="Stage/Column/Card/Form/CodeBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 43)
+placeholder_text = "Enter a room code"
+max_length = 6
+theme_override_styles/normal = SubResource("Field")
+theme_override_styles/focus = SubResource("ActiveField")
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_colors/font_placeholder_color = Color(0.6824, 0.7922, 0.7686, 1.0000)
+
+[node name="FormGap" type="Control" parent="Stage/Column/Card/Form"]
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+
+[node name="Choose" type="HBoxContainer" parent="Stage/Column/Card/Form"]
+theme_override_constants/separation = 10
+unique_name_in_owner = true
+
+[node name="Host" type="Button" parent="Stage/Column/Card/Form/Choose"]
+unique_name_in_owner = true
+text = "Host Game"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
+size_flags_horizontal = 3
+
+[node name="Join" type="Button" parent="Stage/Column/Card/Form/Choose"]
+unique_name_in_owner = true
+text = "Join Game"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+size_flags_horizontal = 3
+
+[node name="EnterRoom" type="Button" parent="Stage/Column/Card/Form"]
+unique_name_in_owner = true
+text = "Join room"
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
+visible = false
+
+[node name="Room" type="VBoxContainer" parent="Stage/Column/Card"]
+theme_override_constants/separation = 8
+unique_name_in_owner = true
+visible = false
+
+[node name="Invite" type="HBoxContainer" parent="Stage/Column/Card/Room"]
+theme_override_constants/separation = 8
+
+[node name="CodeColumn" type="VBoxContainer" parent="Stage/Column/Card/Room/Invite"]
+theme_override_constants/separation = 0
+size_flags_horizontal = 3
+
+[node name="RoomCodeLabel" type="Label" parent="Stage/Column/Card/Room/Invite/CodeColumn"]
+text = "ROOM CODE"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.6667, 0.8196, 0.7569, 1.0000)
+theme_override_fonts/font = SubResource("Spaced")
+
+[node name="InviteCode" type="Label" parent="Stage/Column/Card/Room/Invite/CodeColumn"]
+text = "REEF42"
+selectable = true
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1.0000, 0.7647, 0.5529, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+unique_name_in_owner = true
+
+[node name="Rule" type="HSeparator" parent="Stage/Column/Card/Room"]
+mouse_filter = 2
+
+[node name="PlayersLabel" type="Label" parent="Stage/Column/Card/Room"]
+text = "Players"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1.0000, 0.9451, 0.8275, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+unique_name_in_owner = true
+
+[node name="ListScroll" type="ScrollContainer" parent="Stage/Column/Card/Room"]
+custom_minimum_size = Vector2(0, 86)
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Roster" type="VBoxContainer" parent="Stage/Column/Card/Room/ListScroll"]
+theme_override_constants/separation = 4
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="StartGame" type="Button" parent="Stage/Column/Card/Room"]
+unique_name_in_owner = true
+text = "Start Game"
+custom_minimum_size = Vector2(0, 42)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
+
+[node name="Ready" type="CheckButton" parent="Stage/Column/Card/Room"]
+unique_name_in_owner = true
+text = "Ready"
+custom_minimum_size = Vector2(0, 42)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
+visible = false
+toggle_mode = true
+
+[node name="Footer" type="HBoxContainer" parent="Stage/Column"]
+theme_override_constants/separation = 13
+
+[node name="Back" type="Button" parent="Stage/Column/Footer"]
+unique_name_in_owner = true
+text = "Back to menu"
+custom_minimum_size = Vector2(0, 34)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="Pearls" type="Label" parent="Stage"]
+text = "Tap a pearl to guide the fish"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1.0000, 0.9020, 0.6863, 1.0000)
+theme_override_fonts/font = ExtResource("bold")
+offset_left = 853.0
+offset_top = 33.0
+offset_right = 1094.0
+offset_bottom = 65.0
+horizontal_alignment = 1
+unique_name_in_owner = true
+theme_override_styles/normal = SubResource("Field")
+
+[node name="LeaveRoom" type="Button" parent="Stage/Column/Footer"]
+visible = false
+custom_minimum_size = Vector2(0, 34)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+text = "Back to lobby"
+
+[node name="Player" type="Label" parent="Stage/Column/Card/Room/ListScroll/Roster"]
+text = "Reef Diver"
+theme_override_font_sizes/font_size = 18
+
+[node name="Role" type="Label" parent="Stage/Column/Card/Room/ListScroll/Roster"]
+text = "Host"
+theme_override_font_sizes/font_size = 14
+modulate = Color(0.77,0.9,0.84,1)
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Card/Form/CodeBlock" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Card/Form/EnterRoom" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Footer/LeaveRoom" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Card/Form/Choose" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Footer/Back" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Title" method="set_text" binds=["Join a room"]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Intro" method="set_text" binds=["Enter the code from your host."]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Join" to="Stage/Column/Card/Form/CodeBlock/Code" method="grab_focus"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Room" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Room/StartGame" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Footer/LeaveRoom" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Form" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Room/Ready" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Footer/Back" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Title" method="set_text" binds=["Waiting room"]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Intro" method="set_text" binds=["Your dive crew meets here."]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Room/ListScroll/Roster/Role" method="set_text" binds=["Host"]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/Choose/Host" to="Stage/Column/Card/Room/StartGame" method="grab_focus"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Room" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Room/Ready" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Footer/LeaveRoom" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Form" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Room/StartGame" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Footer/Back" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Title" method="set_text" binds=["Waiting room"]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Intro" method="set_text" binds=["Your dive crew meets here."]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Room/ListScroll/Roster/Role" method="set_text" binds=["Guest"]]
+
+[connection signal="pressed" from="Stage/Column/Card/Form/EnterRoom" to="Stage/Column/Card/Room/Ready" method="grab_focus"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Form" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Form/Choose" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Footer/Back" method="show"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Room" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Form/CodeBlock" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Form/EnterRoom" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Footer/LeaveRoom" method="hide"]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Title" method="set_text" binds=["Reef Lobby"]]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Intro" method="set_text" binds=["Create a room or dive in with a friend."]]
+
+[connection signal="pressed" from="Stage/Column/Footer/LeaveRoom" to="Stage/Column/Card/Form/Choose/Host" method="grab_focus"]
+
+[connection signal="text_changed" from="Stage/Column/Card/Form/Nickname" to="Stage/Column/Card/Room/ListScroll/Roster/Player" method="set_text"]
+
+[connection signal="pressed" from="Aquarium/Guide1" to="Aquarium/School/FollowPearl1" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide1" to="Aquarium/School/FollowPearl2" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide1" to="Aquarium/School/FollowPearl3" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide1" to="Aquarium/School/Gold/Swim" method="play" binds=[&"pearl1", 1.28]]
+
+[connection signal="pressed" from="Aquarium/Guide1" to="Aquarium/School/FollowPearl1" method="start"]
+
+[connection signal="pressed" from="Aquarium/Guide2" to="Aquarium/School/FollowPearl1" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide2" to="Aquarium/School/FollowPearl2" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide2" to="Aquarium/School/FollowPearl3" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide2" to="Aquarium/School/Gold/Swim" method="play" binds=[&"pearl2", 1.28]]
+
+[connection signal="pressed" from="Aquarium/Guide2" to="Aquarium/School/FollowPearl2" method="start"]
+
+[connection signal="pressed" from="Aquarium/Guide3" to="Aquarium/School/FollowPearl1" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide3" to="Aquarium/School/FollowPearl2" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide3" to="Aquarium/School/FollowPearl3" method="stop"]
+
+[connection signal="pressed" from="Aquarium/Guide3" to="Aquarium/School/Gold/Swim" method="play" binds=[&"pearl3", 1.28]]
+
+[connection signal="pressed" from="Aquarium/Guide3" to="Aquarium/School/FollowPearl3" method="start"]

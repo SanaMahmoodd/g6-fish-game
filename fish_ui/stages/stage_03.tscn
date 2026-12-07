@@ -1,0 +1,378 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/rendezvous.png" id="bg"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/map_03.tscn" id="chart"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="pearl"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="fish"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/sluice.svg" id="gate"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/shell_key.svg" id="key"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/clock.svg" id="clock"]
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/exit_beacon.svg" id="exit"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/pressure_pad.svg" id="pad"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+bg_color = Color(0.0706,0.2392,0.2784,1)
+border_color = Color(0.2510,0.3882,0.3725,1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="Inset"]
+bg_color = Color(0.1020,0.2980,0.3294,1)
+border_color = Color(0.2000,0.3765,0.3686,1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+
+[sub_resource type="StyleBoxFlat" id="Matte"]
+bg_color = Color(0.0941,0.2471,0.2745,1)
+border_color = Color(0.3686,0.5608,0.5333,1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="AtlasTexture" id="orange"]
+atlas = ExtResource("fish")
+region = Rect2(95,34,830,610)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="blue"]
+atlas = ExtResource("fish")
+region = Rect2(1340,136,710,467)
+filter_clip = true
+
+[node name="Stage3" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Reef" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Tint" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015,0.095,0.12,0.87)
+mouse_filter = 2
+
+[node name="StageNumber" type="Label" parent="."]
+offset_left = 44.0
+offset_top = 23.0
+offset_right = 344.0
+offset_bottom = 48.0
+text = "STAGE 03  /  04"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1.0000,0.7608,0.5490,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 44.0
+offset_right = 865.0
+offset_bottom = 105.0
+text = "Moonlit Grotto"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 47
+theme_override_colors/font_color = Color(1.0000,0.9490,0.8627,1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+
+[node name="Stages" type="Button" parent="."]
+offset_left = 896.0
+offset_top = 42.0
+offset_right = 1027.0
+offset_bottom = 85.0
+text = "All stages"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 17
+
+[node name="Pause" type="Button" parent="."]
+offset_left = 1033.0
+offset_top = 42.0
+offset_right = 1113.0
+offset_bottom = 85.0
+text = "Pause"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Board" type="Panel" parent="."]
+offset_left = 38.0
+offset_top = 132.0
+offset_right = 870.0
+offset_bottom = 596.0
+theme_override_styles/panel = SubResource("Matte")
+mouse_filter = 2
+
+[node name="Map" parent="Board" instance=ExtResource("chart")]
+position = Vector2(6, 6)
+scale = Vector2(0.64, 0.64)
+
+[node name="Info" type="Panel" parent="."]
+offset_left = 886.0
+offset_top = 132.0
+offset_right = 1112.0
+offset_bottom = 534.0
+theme_override_styles/panel = SubResource("Card")
+mouse_filter = 2
+
+[node name="Type" type="Label" parent="Info"]
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 210.0
+offset_bottom = 50.0
+text = "Locked sluice"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000,0.9490,0.8627,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Routes" type="Label" parent="Info"]
+offset_left = 16.0
+offset_top = 54.0
+offset_right = 210.0
+offset_bottom = 138.0
+text = "One diver holds the switch while the other brings the shell key to the gate."
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.6824,0.8392,0.7843,1)
+autowrap_mode = 3
+
+[node name="Line" type="ColorRect" parent="Info"]
+offset_left = 16.0
+offset_top = 150.0
+offset_right = 210.0
+offset_bottom = 151.0
+color = Color(0.30,0.45,0.44,1)
+mouse_filter = 2
+
+[node name="Crew" type="Label" parent="Info"]
+offset_left = 16.0
+offset_top = 167.0
+offset_right = 206.0
+offset_bottom = 191.0
+text = "Crew at exit  0 / 2"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.6824,0.8392,0.7843,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Portrait1" type="TextureRect" parent="Info"]
+offset_left = 17.0
+offset_top = 205.0
+offset_right = 65.0
+offset_bottom = 238.0
+texture = SubResource("orange")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="P1" type="Label" parent="Info"]
+offset_left = 76.0
+offset_top = 205.0
+offset_right = 211.0
+offset_bottom = 238.0
+text = "Player 1"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1.0000,0.9490,0.8627,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Portrait2" type="TextureRect" parent="Info"]
+offset_left = 17.0
+offset_top = 247.0
+offset_right = 65.0
+offset_bottom = 280.0
+texture = SubResource("blue")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="P2" type="Label" parent="Info"]
+offset_left = 76.0
+offset_top = 247.0
+offset_right = 211.0
+offset_bottom = 280.0
+text = "Player 2"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1.0000,0.9490,0.8627,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Rule" type="ColorRect" parent="Info"]
+offset_left = 16.0
+offset_top = 307.0
+offset_right = 210.0
+offset_bottom = 308.0
+color = Color(0.30,0.45,0.44,1)
+mouse_filter = 2
+
+[node name="Gem" type="TextureRect" parent="Info"]
+offset_left = 14.0
+offset_top = 328.0
+offset_right = 58.0
+offset_bottom = 372.0
+texture = ExtResource("pearl")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Target" type="Label" parent="Info"]
+offset_left = 73.0
+offset_top = 328.0
+offset_right = 208.0
+offset_bottom = 372.0
+text = "0 / 5 pearls"
+horizontal_alignment = 0
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000,0.7608,0.5490,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Gate" type="TextureRect" parent="."]
+offset_left = 409.1
+offset_top = 339.3
+offset_right = 457.1
+offset_bottom = 387.3
+texture = ExtResource("gate")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="KeyToken" type="TextureRect" parent="."]
+offset_left = 331.2
+offset_top = 179.4
+offset_right = 371.2
+offset_bottom = 219.4
+texture = ExtResource("key")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ExitBeacon" type="TextureRect" parent="."]
+offset_left = 782.8
+offset_top = 302.3
+offset_right = 820.8
+offset_bottom = 342.3
+texture = ExtResource("exit")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PressurePad" type="TextureRect" parent="."]
+offset_left = 374.2
+offset_top = 305.3
+offset_right = 410.2
+offset_bottom = 339.3
+texture = ExtResource("pad")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="SharedClock" type="Panel" parent="."]
+offset_left = 886.0
+offset_top = 544.0
+offset_right = 1112.0
+offset_bottom = 596.0
+theme_override_styles/panel = SubResource("Card")
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="SharedClock"]
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 42.0
+offset_bottom = 42.0
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="SharedClock"]
+offset_left = 48.0
+offset_top = 5.0
+offset_right = 133.0
+offset_bottom = 46.0
+text = "Team time"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.92,0.94,0.83,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+
+[node name="Time" type="Label" parent="SharedClock"]
+offset_left = 131.0
+offset_top = 4.0
+offset_right = 216.0
+offset_bottom = 48.0
+text = "01:30"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1,0.81,0.58,1)
+vertical_alignment = 1
+horizontal_alignment = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Objective" type="Label" parent="."]
+offset_left = 44.0
+offset_top = 600.0
+offset_right = 860.0
+offset_bottom = 636.0
+text = "Collect five pearls and reach the exit together before time runs out."
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.92,0.94,0.83,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+

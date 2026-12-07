@@ -1,0 +1,288 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="pearl"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pause.svg" id="pause"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/clock.svg" id="clock"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="atlas"]
+
+[sub_resource type="AtlasTexture" id="avatar"]
+atlas = ExtResource("atlas")
+region = Rect2(125, 68, 755, 544)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="HUDPanel"]
+bg_color = Color(0.04314, 0.20000, 0.23922, 0.97255)
+border_color = Color(0.37255, 0.60000, 0.58039, 1.00000)
+border_width_left = 1
+content_margin_left = 0.0
+border_width_top = 1
+content_margin_top = 0.0
+border_width_right = 1
+content_margin_right = 0.0
+border_width_bottom = 1
+content_margin_bottom = 0.0
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_left = 17
+corner_radius_bottom_right = 17
+
+[sub_resource type="StyleBoxFlat" id="Mint"]
+bg_color = Color(0.13333, 0.30588, 0.32941, 1.00000)
+border_color = Color(0.46667, 0.65098, 0.60784, 1.00000)
+border_width_left = 1
+content_margin_left = 0.0
+border_width_top = 1
+content_margin_top = 0.0
+border_width_right = 1
+content_margin_right = 0.0
+border_width_bottom = 1
+content_margin_bottom = 0.0
+corner_radius_top_left = 25
+corner_radius_top_right = 25
+corner_radius_bottom_left = 25
+corner_radius_bottom_right = 25
+
+[sub_resource type="StyleBoxFlat" id="ProgressBase"]
+bg_color = Color(0.14510, 0.30588, 0.33725, 1.00000)
+border_color = Color(0.19608, 0.36471, 0.38431, 1.00000)
+border_width_left = 1
+content_margin_left = 0.0
+border_width_top = 1
+content_margin_top = 0.0
+border_width_right = 1
+content_margin_right = 0.0
+border_width_bottom = 1
+content_margin_bottom = 0.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="ProgressFill"]
+bg_color = Color(1.00000, 0.74118, 0.50196, 1.00000)
+border_color = Color(1.00000, 0.84314, 0.63529, 1.00000)
+border_width_left = 1
+content_margin_left = 0.0
+border_width_top = 1
+content_margin_top = 0.0
+border_width_right = 1
+content_margin_right = 0.0
+border_width_bottom = 1
+content_margin_bottom = 0.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Hint"]
+bg_color = Color(0.04706, 0.20392, 0.23529, 0.90980)
+border_color = Color(0.27843, 0.48627, 0.49412, 1.00000)
+border_width_left = 1
+content_margin_left = 12.0
+border_width_top = 1
+content_margin_top = 4.0
+border_width_right = 1
+content_margin_right = 12.0
+border_width_bottom = 1
+content_margin_bottom = 4.0
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_left = 13
+corner_radius_bottom_right = 13
+
+[node name="GameHUD" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+mouse_filter = 2
+
+[node name="Frame" type="Control" parent="."]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 2
+
+[node name="PlayerCard" type="Panel" parent="Frame"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HUDPanel")
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 254.0
+offset_bottom = 95.0
+
+[node name="Medallion" type="Panel" parent="Frame/PlayerCard"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Mint")
+offset_left = 12.0
+offset_top = 11.0
+offset_right = 63.0
+offset_bottom = 62.0
+
+[node name="Portrait" type="TextureRect" parent="Frame/PlayerCard/Medallion"]
+offset_left = 1.0
+offset_top = 4.0
+offset_right = 50.0
+offset_bottom = 46.0
+texture = SubResource("avatar")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PlayerName" type="Label" parent="Frame/PlayerCard"]
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.00000, 0.95294, 0.83922, 1.00000)
+theme_override_fonts/font = ExtResource("bold")
+text = "Reef Diver"
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+offset_left = 74.0
+offset_top = 9.0
+offset_right = 219.0
+offset_bottom = 36.0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ExitCount" type="Label" parent="Frame/PlayerCard"]
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.76471, 0.91373, 0.83529, 1.00000)
+text = "At exit  0 / 2"
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+offset_left = 74.0
+offset_top = 37.0
+offset_right = 220.0
+offset_bottom = 60.0
+
+[node name="Objective" type="Panel" parent="Frame"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HUDPanel")
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -116.0
+offset_top = 22.0
+offset_right = 116.0
+offset_bottom = 95.0
+
+[node name="Gem" type="TextureRect" parent="Frame/Objective"]
+mouse_filter = 2
+texture = ExtResource("pearl")
+expand_mode = 1
+stretch_mode = 5
+offset_left = 9.0
+offset_top = 9.0
+offset_right = 58.0
+offset_bottom = 58.0
+
+[node name="ObjectiveTitle" type="Label" parent="Frame/Objective"]
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1.00000, 0.95294, 0.83922, 1.00000)
+theme_override_fonts/font = ExtResource("bold")
+text = "Team pearls"
+vertical_alignment = 1
+mouse_filter = 2
+offset_left = 65.0
+offset_top = 8.0
+offset_right = 170.0
+offset_bottom = 35.0
+
+[node name="Amount" type="Label" parent="Frame/Objective"]
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1.00000, 0.80000, 0.57647, 1.00000)
+theme_override_fonts/font = ExtResource("bold")
+text = "0 / 5"
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+offset_left = 142.0
+offset_top = 8.0
+offset_right = 215.0
+offset_bottom = 35.0
+horizontal_alignment = 2
+
+[node name="Progress" type="ProgressBar" parent="Frame/Objective"]
+unique_name_in_owner = true
+offset_left = 66.0
+offset_top = 44.0
+offset_right = 214.0
+offset_bottom = 54.0
+mouse_filter = 2
+show_percentage = false
+max_value = 5.0
+theme_override_styles/background = SubResource("ProgressBase")
+theme_override_styles/fill = SubResource("ProgressFill")
+
+[node name="TimeCard" type="Panel" parent="Frame"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HUDPanel")
+anchor_left = 1
+anchor_right = 1
+offset_left = -258.0
+offset_top = 22.0
+offset_right = -94.0
+offset_bottom = 80.0
+
+[node name="ClockIcon" type="TextureRect" parent="Frame/TimeCard"]
+mouse_filter = 2
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+offset_left = 14.0
+offset_top = 15.0
+offset_right = 38.0
+offset_bottom = 40.0
+
+[node name="Time" type="Label" parent="Frame/TimeCard"]
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1.00000, 0.95294, 0.83922, 1.00000)
+theme_override_fonts/font = ExtResource("bold")
+text = "01:30"
+vertical_alignment = 1
+mouse_filter = 2
+unique_name_in_owner = true
+offset_left = 44.0
+offset_top = 22.0
+offset_right = 150.0
+offset_bottom = 54.0
+horizontal_alignment = 1
+
+[node name="Caption" type="Label" parent="Frame/TimeCard"]
+offset_left = 43.0
+offset_top = 1.0
+offset_right = 151.0
+offset_bottom = 25.0
+text = "Team time"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.72,0.88,0.81,1)
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+
+
+[node name="Pause" type="Button" parent="Frame"]
+text = ""
+mouse_default_cursor_shape = 2
+unique_name_in_owner = true
+theme_type_variation = &"PlayButton"
+anchor_left = 1
+anchor_right = 1
+offset_left = -79.0
+offset_top = 22.0
+offset_right = -24.0
+offset_bottom = 80.0
+icon = ExtResource("pause")
+icon_alignment = 1
+tooltip_text = "Pause"
+accessibility_name = "Pause"

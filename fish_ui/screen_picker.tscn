@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="Palette"]
+bg_color = Color(0.036,0.158,0.194,0.981)
+border_color = Color(0.38,0.567,0.525,1)
+border_width_left = 1
+content_margin_left = 12.0
+border_width_right = 1
+content_margin_right = 12.0
+border_width_top = 1
+content_margin_top = 12.0
+border_width_bottom = 1
+content_margin_bottom = 12.0
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+shadow_color = Color(0.01,0.07,0.09,0.32)
+shadow_size = 5
+shadow_offset = Vector2(0,5)
+
+[node name="ScreenPicker" type="CanvasLayer"]
+layer = 5
+
+[node name="Screens" type="Button" parent="."]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -122.0
+offset_top = -51.0
+offset_right = -22.0
+offset_bottom = -19.0
+toggle_mode = true
+text = "Screens"
+mouse_default_cursor_shape = 2
+theme = ExtResource("theme")
+theme_override_font_sizes/font_size = 14
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -238.0
+offset_top = -334.0
+offset_right = -22.0
+offset_bottom = -60.0
+grow_vertical = 0
+visible = false
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("Palette")
+
+[node name="List" type="VBoxContainer" parent="Panel"]
+theme_override_constants/separation = 4
+
+[node name="Guide" type="Button" parent="Panel/List"]
+text = "How to play"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Menu" type="Button" parent="Panel/List"]
+text = "Main menu"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Settings" type="Button" parent="Panel/List"]
+text = "Settings"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Lobby" type="Button" parent="Panel/List"]
+text = "Lobby"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Stages" type="Button" parent="Panel/List"]
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+text = "Stages"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="HUD" type="Button" parent="Panel/List"]
+text = "Gameplay HUD"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Pause" type="Button" parent="Panel/List"]
+text = "Pause"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Waiting" type="Button" parent="Panel/List"]
+text = "Waiting for partner"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+
+
+[node name="Over" type="Button" parent="Panel/List"]
+text = "Game Over"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[node name="Win" type="Button" parent="Panel/List"]
+text = "Stage clear"
+alignment = 0
+custom_minimum_size = Vector2(0,32)
+theme_override_font_sizes/font_size = 15
+mouse_default_cursor_shape = 2
+
+[connection signal="toggled" from="Screens" to="Panel" method="set_visible"]
+
+[connection signal="pressed" from="Panel/List/Menu" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Menu" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Settings" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Settings" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Lobby" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Lobby" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/HUD" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/HUD" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Pause" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Pause" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Over" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Over" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Win" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Win" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Stages" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Stages" to="Screens" method="set_pressed_no_signal" binds=[false]]
+
+[connection signal="pressed" from="Panel/List/Guide" to="Panel" method="hide"]
+
+[connection signal="pressed" from="Panel/List/Guide" to="Screens" method="set_pressed_no_signal" binds=[false]]
+[connection signal="pressed" from="Panel/List/Waiting" to="Panel" method="hide"]
+[connection signal="pressed" from="Panel/List/Waiting" to="Screens" method="set_pressed_no_signal" binds=[false]]

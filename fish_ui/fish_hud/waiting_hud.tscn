@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/game_hud.tscn" id="base"]
+
+[node name="WaitingHUD" instance=ExtResource("base")]
+
+[node name="ExitCount" parent="Frame/PlayerCard"]
+text = "At exit  1 / 2"
+
+[node name="Amount" parent="Frame/Objective"]
+text = "5 / 5"
+
+[node name="Progress" parent="Frame/Objective"]
+value = 5.0
+
+[node name="Time" parent="Frame/TimeCard"]
+text = "00:10"
+theme_override_colors/font_color = Color(1,0.66,0.46,1)
+

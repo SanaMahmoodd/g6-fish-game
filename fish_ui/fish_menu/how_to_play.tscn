@@ -1,0 +1,1063 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuestGlint.ttf" id="glint"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/swimmers/empty_reef.png" id="ocean"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/players.svg" id="players"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="pearl"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_lobby/following_pair.tscn" id="pair"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_menu/bubbles.tscn" id="bubbles"]
+
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="fish"]
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/clock.svg" id="clock"]
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/exit_beacon.svg" id="beacon"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/chart_1.jpg" id="chart1"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/chart_2.jpg" id="chart2"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/chart_3.jpg" id="chart3"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/chart_4.jpg" id="chart4"]
+
+[sub_resource type="Gradient" id="Tint"]
+offsets = PackedFloat32Array(0,0.38,0.58,0.82,1)
+colors = PackedColorArray(0.018,0.12,0.145,0.96, 0.018,0.12,0.145,0.94, 0.018,0.12,0.145,0.88, 0.018,0.12,0.145,0.11, 0.018,0.12,0.145,0.02)
+
+[sub_resource type="GradientTexture2D" id="Veil"]
+gradient = SubResource("Tint")
+width = 1024
+height = 8
+fill_to = Vector2(1,0)
+
+[sub_resource type="StyleBoxFlat" id="IconWell"]
+bg_color = Color(0.115,0.27,0.295,0.96)
+border_color = Color(0.28,0.48,0.47,1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+
+[sub_resource type="StyleBoxEmpty" id="NoFrame"]
+
+[sub_resource type="AtlasTexture" id="Orange"]
+atlas = ExtResource("fish")
+region = Rect2(95,34,830,610)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Blue"]
+atlas = ExtResource("fish")
+region = Rect2(1340,136,710,467)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="Chip"]
+bg_color = Color(0.04,0.20,0.24,0.96)
+border_color = Color(0.29,0.47,0.48,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[sub_resource type="StyleBoxFlat" id="ChipOn"]
+bg_color = Color(0.65,0.90,0.78,1)
+border_color = Color(0.72,0.95,0.82,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[sub_resource type="StyleBoxFlat" id="ChipHover"]
+bg_color = Color(0.12,0.32,0.35,1)
+border_color = Color(0.52,0.78,0.69,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[sub_resource type="StyleBoxFlat" id="Board"]
+bg_color = Color(0.036,0.188,0.218,0.98)
+border_color = Color(0.26,0.47,0.46,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="Mini"]
+bg_color = Color(0.076,0.269,0.287,1)
+border_color = Color(0.20,0.42,0.41,1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+
+[node name="HowToPlay" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Ocean" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("ocean")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="SchoolView" type="Node2D" parent="."]
+position = Vector2(-245,-35)
+scale = Vector2(1.29,1.29)
+
+[node name="Pair" parent="SchoolView" instance=ExtResource("pair")]
+
+[node name="Bubbles" parent="." instance=ExtResource("bubbles")]
+
+[node name="Wash" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("Veil")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Players" type="Label" parent="."]
+offset_left = 65.0
+offset_top = 24.0
+offset_right = 715.0
+offset_bottom = 52.0
+text = "4 LEVELS  /  TWO-PLAYER DIVE"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 62.0
+offset_top = 51.0
+offset_right = 907.0
+offset_bottom = 121.0
+text = "HOW TO PLAY"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 61
+theme_override_colors/font_color = Color(1, 0.69, 0.32, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_colors/font_shadow_color = Color(0.44, 0.22, 0.13, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 5
+theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.21, 1)
+theme_override_constants/outline_size = 4
+theme_override_constants/shadow_outline_size = 3
+
+[node name="LetterHighlight" type="Label" parent="Heading"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+accessibility_mode = 2
+vertical_alignment = 1
+theme_override_fonts/font = ExtResource("glint")
+theme_override_font_sizes/font_size = 61
+theme_override_colors/font_color = Color(1, 0.96, 0.77, 1)
+text = "HOW TO PLAY"
+
+[node name="Steps" type="TabContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+tabs_visible = false
+theme_override_styles/panel = SubResource("NoFrame")
+
+[node name="Crew" type="Control" parent="Steps"]
+mouse_filter = 1
+
+[node name="TabCrew" type="Button" parent="Steps/Crew"]
+offset_left = 64.0
+offset_top = 140.0
+offset_right = 233.0
+offset_bottom = 181.0
+text = "Dive together"
+theme_override_font_sizes/font_size = 17
+disabled = true
+focus_mode = 0
+theme_override_styles/disabled = SubResource("ChipOn")
+theme_override_colors/font_disabled_color = Color(0.04,0.20,0.24,1)
+
+[node name="TabReefs" type="Button" parent="Steps/Crew"]
+offset_left = 246.0
+offset_top = 140.0
+offset_right = 404.0
+offset_bottom = 181.0
+text = "Four stages"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="TabExit" type="Button" parent="Steps/Crew"]
+offset_left = 417.0
+offset_top = 140.0
+offset_right = 571.0
+offset_bottom = 181.0
+text = "At the exit"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="RoomWell" type="Panel" parent="Steps/Crew"]
+offset_left = 65.0
+offset_top = 213.0
+offset_right = 120.0
+offset_bottom = 268.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="RoomIcon" type="TextureRect" parent="Steps/Crew"]
+offset_left = 72.0
+offset_top = 220.0
+offset_right = 113.0
+offset_bottom = 261.0
+texture = ExtResource("players")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="RoomTitle" type="Label" parent="Steps/Crew"]
+offset_left = 139.0
+offset_top = 203.0
+offset_right = 657.0
+offset_bottom = 238.0
+text = "Meet in the lobby"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="RoomDetail" type="Label" parent="Steps/Crew"]
+offset_left = 140.0
+offset_top = 241.0
+offset_right = 639.0
+offset_bottom = 298.0
+text = "Choose Host Game and share the room code. Your partner picks Join Game and enters the code."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="PairWell" type="Panel" parent="Steps/Crew"]
+offset_left = 65.0
+offset_top = 318.0
+offset_right = 120.0
+offset_bottom = 373.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="PairIcon" type="TextureRect" parent="Steps/Crew"]
+offset_left = 72.0
+offset_top = 325.0
+offset_right = 113.0
+offset_bottom = 366.0
+texture = SubResource("Blue")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="PairTitle" type="Label" parent="Steps/Crew"]
+offset_left = 139.0
+offset_top = 308.0
+offset_right = 657.0
+offset_bottom = 343.0
+text = "Each player guides one fish"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="PairDetail" type="Label" parent="Steps/Crew"]
+offset_left = 140.0
+offset_top = 346.0
+offset_right = 639.0
+offset_bottom = 403.0
+text = "The guest selects Ready and the host picks Start Game. Player 1 guides orange. Player 2 guides blue."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="TreasureWell" type="Panel" parent="Steps/Crew"]
+offset_left = 65.0
+offset_top = 423.0
+offset_right = 120.0
+offset_bottom = 478.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="TreasureIcon" type="TextureRect" parent="Steps/Crew"]
+offset_left = 72.0
+offset_top = 430.0
+offset_right = 113.0
+offset_bottom = 471.0
+texture = ExtResource("pearl")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="TreasureTitle" type="Label" parent="Steps/Crew"]
+offset_left = 139.0
+offset_top = 413.0
+offset_right = 657.0
+offset_bottom = 448.0
+text = "Share five pearls"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="TreasureDetail" type="Label" parent="Steps/Crew"]
+offset_left = 140.0
+offset_top = 451.0
+offset_right = 639.0
+offset_bottom = 508.0
+text = "Split up to find them. A pearl collected by either diver fills the same team counter."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Next" type="Button" parent="Steps/Crew"]
+offset_left = 65.0
+offset_top = 550.0
+offset_right = 290.0
+offset_bottom = 598.0
+text = "Next · Four stages"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+theme_type_variation = &"PlayButton"
+
+[node name="Menu" type="Button" parent="Steps/Crew"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -266.0
+offset_top = -51.0
+offset_right = -134.0
+offset_bottom = -19.0
+text = "Go to menu"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="Reefs" type="Control" parent="Steps"]
+mouse_filter = 1
+visible = false
+
+[node name="TabCrew" type="Button" parent="Steps/Reefs"]
+offset_left = 64.0
+offset_top = 140.0
+offset_right = 233.0
+offset_bottom = 181.0
+text = "Dive together"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="TabReefs" type="Button" parent="Steps/Reefs"]
+offset_left = 246.0
+offset_top = 140.0
+offset_right = 404.0
+offset_bottom = 181.0
+text = "Four stages"
+theme_override_font_sizes/font_size = 17
+disabled = true
+focus_mode = 0
+theme_override_styles/disabled = SubResource("ChipOn")
+theme_override_colors/font_disabled_color = Color(0.04,0.20,0.24,1)
+
+[node name="TabExit" type="Button" parent="Steps/Reefs"]
+offset_left = 417.0
+offset_top = 140.0
+offset_right = 571.0
+offset_bottom = 181.0
+text = "At the exit"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="Stage1" type="Panel" parent="Steps/Reefs"]
+offset_left = 64.0
+offset_top = 204.0
+offset_right = 566.0
+offset_bottom = 347.0
+theme_override_styles/panel = SubResource("Board")
+mouse_filter = 2
+
+[node name="Number" type="Label" parent="Steps/Reefs/Stage1"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 75.0
+offset_bottom = 32.0
+text = "01 / 04"
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Map" type="TextureRect" parent="Steps/Reefs/Stage1"]
+offset_left = 13.0
+offset_top = 39.0
+offset_right = 78.0
+offset_bottom = 124.0
+texture = ExtResource("chart1")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Steps/Reefs/Stage1"]
+offset_left = 95.0
+offset_top = 9.0
+offset_right = 489.0
+offset_bottom = 46.0
+text = "Sunlit Shoals"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Route" type="Label" parent="Steps/Reefs/Stage1"]
+offset_left = 96.0
+offset_top = 46.0
+offset_right = 486.0
+offset_bottom = 130.0
+text = "Explore the open water. Split the five pearls between you, then meet at the exit."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Stage2" type="Panel" parent="Steps/Reefs"]
+offset_left = 583.0
+offset_top = 204.0
+offset_right = 1085.0
+offset_bottom = 347.0
+theme_override_styles/panel = SubResource("Board")
+mouse_filter = 2
+
+[node name="Number" type="Label" parent="Steps/Reefs/Stage2"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 75.0
+offset_bottom = 32.0
+text = "02 / 04"
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Map" type="TextureRect" parent="Steps/Reefs/Stage2"]
+offset_left = 13.0
+offset_top = 39.0
+offset_right = 78.0
+offset_bottom = 124.0
+texture = ExtResource("chart2")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Steps/Reefs/Stage2"]
+offset_left = 95.0
+offset_top = 9.0
+offset_right = 489.0
+offset_bottom = 46.0
+text = "Kelp Crossing"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Route" type="Label" parent="Steps/Reefs/Stage2"]
+offset_left = 96.0
+offset_top = 46.0
+offset_right = 486.0
+offset_bottom = 130.0
+text = "Coral divides the reef. Take separate channels to collect pearls on both sides."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Stage3" type="Panel" parent="Steps/Reefs"]
+offset_left = 64.0
+offset_top = 359.0
+offset_right = 566.0
+offset_bottom = 502.0
+theme_override_styles/panel = SubResource("Board")
+mouse_filter = 2
+
+[node name="Number" type="Label" parent="Steps/Reefs/Stage3"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 75.0
+offset_bottom = 32.0
+text = "03 / 04"
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Map" type="TextureRect" parent="Steps/Reefs/Stage3"]
+offset_left = 13.0
+offset_top = 39.0
+offset_right = 78.0
+offset_bottom = 124.0
+texture = ExtResource("chart3")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Steps/Reefs/Stage3"]
+offset_left = 95.0
+offset_top = 9.0
+offset_right = 489.0
+offset_bottom = 46.0
+text = "Moonlit Grotto"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Route" type="Label" parent="Steps/Reefs/Stage3"]
+offset_left = 96.0
+offset_top = 46.0
+offset_right = 486.0
+offset_bottom = 130.0
+text = "One diver holds the switch while the other uses the shell key. The gate stays open for both."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Stage4" type="Panel" parent="Steps/Reefs"]
+offset_left = 583.0
+offset_top = 359.0
+offset_right = 1085.0
+offset_bottom = 502.0
+theme_override_styles/panel = SubResource("Board")
+mouse_filter = 2
+
+[node name="Number" type="Label" parent="Steps/Reefs/Stage4"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 75.0
+offset_bottom = 32.0
+text = "04 / 04"
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Map" type="TextureRect" parent="Steps/Reefs/Stage4"]
+offset_left = 13.0
+offset_top = 39.0
+offset_right = 78.0
+offset_bottom = 124.0
+texture = ExtResource("chart4")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Steps/Reefs/Stage4"]
+offset_left = 95.0
+offset_top = 9.0
+offset_right = 489.0
+offset_bottom = 46.0
+text = "Fangtooth Trench"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Route" type="Label" parent="Steps/Reefs/Stage4"]
+offset_left = 96.0
+offset_top = 46.0
+offset_right = 486.0
+offset_bottom = 130.0
+text = "Open the gate together. Cross when the shark swims away. If it pushes you back, wait and try again."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="Steps/Reefs"]
+offset_left = 65.0
+offset_top = 550.0
+offset_right = 177.0
+offset_bottom = 598.0
+text = "Back"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Next" type="Button" parent="Steps/Reefs"]
+offset_left = 189.0
+offset_top = 550.0
+offset_right = 414.0
+offset_bottom = 598.0
+text = "Next · At the exit"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+theme_type_variation = &"PlayButton"
+
+[node name="Menu" type="Button" parent="Steps/Reefs"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -266.0
+offset_top = -51.0
+offset_right = -134.0
+offset_bottom = -19.0
+text = "Go to menu"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="Exit" type="Control" parent="Steps"]
+mouse_filter = 1
+visible = false
+
+[node name="TabCrew" type="Button" parent="Steps/Exit"]
+offset_left = 64.0
+offset_top = 140.0
+offset_right = 233.0
+offset_bottom = 181.0
+text = "Dive together"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="TabReefs" type="Button" parent="Steps/Exit"]
+offset_left = 246.0
+offset_top = 140.0
+offset_right = 404.0
+offset_bottom = 181.0
+text = "Four stages"
+theme_override_font_sizes/font_size = 17
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Chip")
+theme_override_styles/hover = SubResource("ChipHover")
+
+[node name="TabExit" type="Button" parent="Steps/Exit"]
+offset_left = 417.0
+offset_top = 140.0
+offset_right = 571.0
+offset_bottom = 181.0
+text = "At the exit"
+theme_override_font_sizes/font_size = 17
+disabled = true
+focus_mode = 0
+theme_override_styles/disabled = SubResource("ChipOn")
+theme_override_colors/font_disabled_color = Color(0.04,0.20,0.24,1)
+
+[node name="ClockWell" type="Panel" parent="Steps/Exit"]
+offset_left = 65.0
+offset_top = 213.0
+offset_right = 120.0
+offset_bottom = 268.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="ClockIcon" type="TextureRect" parent="Steps/Exit"]
+offset_left = 72.0
+offset_top = 220.0
+offset_right = 113.0
+offset_bottom = 261.0
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ClockTitle" type="Label" parent="Steps/Exit"]
+offset_left = 139.0
+offset_top = 203.0
+offset_right = 657.0
+offset_bottom = 238.0
+text = "Watch the shared timer"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="ClockDetail" type="Label" parent="Steps/Exit"]
+offset_left = 140.0
+offset_top = 241.0
+offset_right = 639.0
+offset_bottom = 298.0
+text = "One timer counts down for both divers. It keeps running while you wait at the exit."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="ExitWell" type="Panel" parent="Steps/Exit"]
+offset_left = 65.0
+offset_top = 318.0
+offset_right = 120.0
+offset_bottom = 373.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="ExitIcon" type="TextureRect" parent="Steps/Exit"]
+offset_left = 72.0
+offset_top = 325.0
+offset_right = 113.0
+offset_bottom = 366.0
+texture = ExtResource("beacon")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ExitTitle" type="Label" parent="Steps/Exit"]
+offset_left = 139.0
+offset_top = 308.0
+offset_right = 657.0
+offset_bottom = 343.0
+text = "The team finishes together"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="ExitDetail" type="Label" parent="Steps/Exit"]
+offset_left = 140.0
+offset_top = 346.0
+offset_right = 639.0
+offset_bottom = 403.0
+text = "Collect all five pearls and get both fish to the exit before zero to clear the stage."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="RetryWell" type="Panel" parent="Steps/Exit"]
+offset_left = 65.0
+offset_top = 423.0
+offset_right = 120.0
+offset_bottom = 478.0
+theme_override_styles/panel = SubResource("IconWell")
+mouse_filter = 2
+
+[node name="RetryIcon" type="TextureRect" parent="Steps/Exit"]
+offset_left = 72.0
+offset_top = 430.0
+offset_right = 113.0
+offset_bottom = 471.0
+texture = ExtResource("pearl")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="RetryTitle" type="Label" parent="Steps/Exit"]
+offset_left = 139.0
+offset_top = 413.0
+offset_right = 657.0
+offset_bottom = 448.0
+text = "Time ran out?"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="RetryDetail" type="Label" parent="Steps/Exit"]
+offset_left = 140.0
+offset_top = 451.0
+offset_right = 639.0
+offset_bottom = 508.0
+text = "If a pearl is missing or a diver is still outside, both see Game Over. Pick Retry stage to try again."
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+autowrap_mode = 3
+
+[node name="Example" type="Panel" parent="Steps/Exit"]
+offset_left = 696.0
+offset_top = 242.0
+offset_right = 1078.0
+offset_bottom = 491.0
+theme_override_styles/panel = SubResource("Board")
+mouse_filter = 2
+
+[node name="Kicker" type="Label" parent="Steps/Exit/Example"]
+offset_left = 19.0
+offset_top = 14.0
+offset_right = 241.0
+offset_bottom = 39.0
+text = "AT THE EXIT"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.63,0.91,0.80,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Clock" type="TextureRect" parent="Steps/Exit/Example"]
+offset_left = 274.0
+offset_top = 15.0
+offset_right = 295.0
+offset_bottom = 36.0
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Time" type="Label" parent="Steps/Exit/Example"]
+offset_left = 298.0
+offset_top = 12.0
+offset_right = 367.0
+offset_bottom = 39.0
+text = "00:10"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Title" type="Label" parent="Steps/Exit/Example"]
+offset_left = 18.0
+offset_top = 47.0
+offset_right = 373.0
+offset_bottom = 81.0
+text = "Waiting for partner"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Status" type="Label" parent="Steps/Exit/Example"]
+offset_left = 19.0
+offset_top = 84.0
+offset_right = 366.0
+offset_bottom = 113.0
+text = "5 / 5 pearls   ·   1 / 2 at exit"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.83,0.92,0.88,1)
+
+[node name="Track0" type="Panel" parent="Steps/Exit/Example"]
+offset_left = 16.0
+offset_top = 125.0
+offset_right = 366.0
+offset_bottom = 166.0
+theme_override_styles/panel = SubResource("Mini")
+mouse_filter = 2
+
+[node name="Fish0" type="TextureRect" parent="Steps/Exit/Example"]
+offset_left = 25.0
+offset_top = 129.0
+offset_right = 68.0
+offset_bottom = 161.0
+texture = SubResource("Orange")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Diver0" type="Label" parent="Steps/Exit/Example"]
+offset_left = 78.0
+offset_top = 129.0
+offset_right = 204.0
+offset_bottom = 161.0
+text = "Player 1"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Position0" type="Label" parent="Steps/Exit/Example"]
+offset_left = 202.0
+offset_top = 129.0
+offset_right = 350.0
+offset_bottom = 161.0
+text = "At exit"
+vertical_alignment = 1
+horizontal_alignment = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.63,0.91,0.80,1)
+
+[node name="Track1" type="Panel" parent="Steps/Exit/Example"]
+offset_left = 16.0
+offset_top = 173.0
+offset_right = 366.0
+offset_bottom = 214.0
+theme_override_styles/panel = SubResource("Mini")
+mouse_filter = 2
+
+[node name="Fish1" type="TextureRect" parent="Steps/Exit/Example"]
+offset_left = 25.0
+offset_top = 177.0
+offset_right = 68.0
+offset_bottom = 209.0
+texture = SubResource("Blue")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Diver1" type="Label" parent="Steps/Exit/Example"]
+offset_left = 78.0
+offset_top = 177.0
+offset_right = 204.0
+offset_bottom = 209.0
+text = "Player 2"
+vertical_alignment = 1
+horizontal_alignment = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.99,0.95,0.85,1)
+theme_override_fonts/font = ExtResource("bold")
+
+[node name="Position1" type="Label" parent="Steps/Exit/Example"]
+offset_left = 202.0
+offset_top = 177.0
+offset_right = 350.0
+offset_bottom = 209.0
+text = "Swimming"
+vertical_alignment = 1
+horizontal_alignment = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1,0.77,0.51,1)
+
+[node name="Back" type="Button" parent="Steps/Exit"]
+offset_left = 65.0
+offset_top = 550.0
+offset_right = 177.0
+offset_bottom = 598.0
+text = "Back"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Finish" type="Button" parent="Steps/Exit"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -266.0
+offset_top = -51.0
+offset_right = -134.0
+offset_bottom = -19.0
+text = "Go to menu"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 14
+
+
+[connection signal="pressed" from="Steps/Crew/TabReefs" to="Steps" method="set_current_tab" binds=[1]]
+[connection signal="pressed" from="Steps/Crew/TabReefs" to="Steps/Reefs/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Crew/TabExit" to="Steps" method="set_current_tab" binds=[2]]
+[connection signal="pressed" from="Steps/Crew/TabExit" to="Steps/Exit/Finish" method="grab_focus"]
+[connection signal="pressed" from="Steps/Crew/Next" to="Steps" method="set_current_tab" binds=[1]]
+[connection signal="pressed" from="Steps/Crew/Next" to="Steps/Reefs/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Reefs/TabCrew" to="Steps" method="set_current_tab" binds=[0]]
+[connection signal="pressed" from="Steps/Reefs/TabCrew" to="Steps/Crew/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Reefs/TabExit" to="Steps" method="set_current_tab" binds=[2]]
+[connection signal="pressed" from="Steps/Reefs/TabExit" to="Steps/Exit/Finish" method="grab_focus"]
+[connection signal="pressed" from="Steps/Reefs/Back" to="Steps" method="set_current_tab" binds=[0]]
+[connection signal="pressed" from="Steps/Reefs/Back" to="Steps/Crew/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Reefs/Next" to="Steps" method="set_current_tab" binds=[2]]
+[connection signal="pressed" from="Steps/Reefs/Next" to="Steps/Exit/Finish" method="grab_focus"]
+[connection signal="pressed" from="Steps/Exit/TabCrew" to="Steps" method="set_current_tab" binds=[0]]
+[connection signal="pressed" from="Steps/Exit/TabCrew" to="Steps/Crew/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Exit/TabReefs" to="Steps" method="set_current_tab" binds=[1]]
+[connection signal="pressed" from="Steps/Exit/TabReefs" to="Steps/Reefs/Next" method="grab_focus"]
+[connection signal="pressed" from="Steps/Exit/Back" to="Steps" method="set_current_tab" binds=[1]]
+[connection signal="pressed" from="Steps/Exit/Back" to="Steps/Reefs/Next" method="grab_focus"]

@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/stage_select.tscn" id="sel"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/stage_01.tscn" id="s1"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/stage_02.tscn" id="s2"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/stage_03.tscn" id="s3"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/fish_hud/pause.tscn" id="pause"]
+
+[ext_resource type="PackedScene" path="res://fish_ui/stages/stage_04.tscn" id="s4"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[node name="StageBook" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Pages" type="TabContainer" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+tabs_visible = false
+theme_override_styles/panel = SubResource("Empty")
+
+
+[node name="Stage1" parent="Pages" instance=ExtResource("s1")]
+visible = false
+
+[node name="Stage2" parent="Pages" instance=ExtResource("s2")]
+visible = false
+
+[node name="Stage3" parent="Pages" instance=ExtResource("s3")]
+visible = false
+
+[node name="Stage4" parent="Pages" instance=ExtResource("s4")]
+visible = false
+
+[node name="Select" parent="." instance=ExtResource("sel")]
+
+[node name="Paused" parent="." instance=ExtResource("pause")]
+visible = false
+
+[connection signal="pressed" from="Select/Card1/Open" to="Select" method="hide"]
+[connection signal="pressed" from="Select/Card1/Open" to="Pages" method="show"]
+[connection signal="pressed" from="Select/Card1/Open" to="Pages" method="set_current_tab" binds=[0]]
+[connection signal="pressed" from="Select/Card1/Open" to="Pages/Stage1/Pause" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage1/Stages" to="Pages" method="hide"]
+[connection signal="pressed" from="Pages/Stage1/Stages" to="Select" method="show"]
+[connection signal="pressed" from="Pages/Stage1/Stages" to="Select/Card1/Open" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage1/Pause" to="Paused" method="show"]
+[connection signal="pressed" from="Pages/Stage1/Pause" to="Paused/Center/Card/Actions/Continue" method="grab_focus"]
+[connection signal="pressed" from="Select/Card2/Open" to="Select" method="hide"]
+[connection signal="pressed" from="Select/Card2/Open" to="Pages" method="show"]
+[connection signal="pressed" from="Select/Card2/Open" to="Pages" method="set_current_tab" binds=[1]]
+[connection signal="pressed" from="Select/Card2/Open" to="Pages/Stage2/Pause" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage2/Stages" to="Pages" method="hide"]
+[connection signal="pressed" from="Pages/Stage2/Stages" to="Select" method="show"]
+[connection signal="pressed" from="Pages/Stage2/Stages" to="Select/Card2/Open" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage2/Pause" to="Paused" method="show"]
+[connection signal="pressed" from="Pages/Stage2/Pause" to="Paused/Center/Card/Actions/Continue" method="grab_focus"]
+[connection signal="pressed" from="Select/Card3/Open" to="Select" method="hide"]
+[connection signal="pressed" from="Select/Card3/Open" to="Pages" method="show"]
+[connection signal="pressed" from="Select/Card3/Open" to="Pages" method="set_current_tab" binds=[2]]
+[connection signal="pressed" from="Select/Card3/Open" to="Pages/Stage3/Pause" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage3/Stages" to="Pages" method="hide"]
+[connection signal="pressed" from="Pages/Stage3/Stages" to="Select" method="show"]
+[connection signal="pressed" from="Pages/Stage3/Stages" to="Select/Card3/Open" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage3/Pause" to="Paused" method="show"]
+[connection signal="pressed" from="Pages/Stage3/Pause" to="Paused/Center/Card/Actions/Continue" method="grab_focus"]
+[connection signal="pressed" from="Select/Card4/Open" to="Select" method="hide"]
+[connection signal="pressed" from="Select/Card4/Open" to="Pages" method="show"]
+[connection signal="pressed" from="Select/Card4/Open" to="Pages" method="set_current_tab" binds=[3]]
+[connection signal="pressed" from="Select/Card4/Open" to="Pages/Stage4/Pause" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage4/Stages" to="Pages" method="hide"]
+[connection signal="pressed" from="Pages/Stage4/Stages" to="Select" method="show"]
+[connection signal="pressed" from="Pages/Stage4/Stages" to="Select/Card4/Open" method="grab_focus"]
+[connection signal="pressed" from="Pages/Stage4/Pause" to="Paused" method="show"]
+[connection signal="pressed" from="Pages/Stage4/Pause" to="Paused/Center/Card/Actions/Continue" method="grab_focus"]
+[connection signal="pressed" from="Paused/Center/Card/Actions/Continue" to="Paused" method="hide"]
