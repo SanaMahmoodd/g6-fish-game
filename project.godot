@@ -20,6 +20,9 @@ Constants="*res://autoload/Constants.gd"
 Grid="*res://autoload/Grid.gd"
 GameManager="*res://autoload/GameManager.gd"
 AIService="*res://autoload/AIService.gd"
+AiLiveTest="uid://cthl36vf0xfua"
+OceanEvents="*uid://cp6q4fcyrb4ex"
+OceanGuideUi="*uid://bt1na6o11slhi"
 
 [display]
 
