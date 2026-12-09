@@ -1,0 +1,294 @@
+extends Node
+## Runtime navigation for Role 1's original scenes.
+
+const Menu := preload("res://fish_ui/fish_menu/main_menu.tscn")
+const HowTo := preload("res://fish_ui/fish_menu/how_to_play.tscn")
+const Lobby := preload("res://fish_ui/fish_lobby/lobby.tscn")
+const Selector := preload("res://fish_ui/stages/stage_select.tscn")
+const Pause := preload("res://fish_ui/fish_hud/pause.tscn")
+const Clear := preload("res://fish_ui/fish_hud/pearl_result.tscn")
+const Over := preload("res://fish_ui/fish_hud/game_over.tscn")
+const Level := preload("res://gameplay/LevelController.gd")
+const Save := preload("res://gameplay/SaveManager.gd")
+
+const COLUMN := "Stage/Column/"
+const FORM := COLUMN + "Card/Form/"
+const ROOM := COLUMN + "Card/Room/"
+const FOOTER := COLUMN + "Footer/"
+const PAUSE_ACTIONS := "Center/Card/Actions/"
+const SUMMARY := "Center/Card/Summary/"
+const SETTINGS := "Shade/Modal/SettingsPage/"
+
+var save := Save.new()
+var screen: Control
+var level: Level
+var pause_menu: Control
+
+
+func _ready() -> void:
+	save.load_from_disk()
+	_apply_audio()
+	GameManager.game_state_changed.connect(_state_changed)
+	GameManager.pearl_collected.connect(_on_pearl)
+	GameManager.gate_opened.connect(_on_gate)
+	GameManager.player_respawned.connect(_on_respawn)
+	GameManager.stage_completed.connect(_on_clear)
+	GameManager.game_over.connect(_on_over)
+	show_main_menu()
+
+
+func _replace(view: Control) -> void:
+	if is_instance_valid(screen):
+		$Screens.remove_child(screen)
+		screen.queue_free()
+	level = null
+	pause_menu = null
+	screen = view
+	$Screens.add_child(screen)
+	for node in screen.find_children("*", "Label", true, false):
+		(node as Label).text_direction = Control.TEXT_DIRECTION_LTR
+
+
+func _button(path: String) -> BaseButton:
+	return screen.get_node(path)
+
+
+func _label(path: String) -> Label:
+	return screen.get_node(path)
+
+
+func _bind(button: BaseButton, action: Callable) -> void:
+	button.pressed.connect(action)
+
+
+func _remove_preview_connections(button: BaseButton) -> void:
+	for connection in button.pressed.get_connections():
+		button.pressed.disconnect(connection.callable)
+
+
+func _sound(cue: String) -> void:
+	($Sound.get_node(cue) as AudioStreamPlayer).play()
+
+
+func _wire_clicks(root: Node) -> void:
+	for node in root.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		button.pressed.connect(_sound.bind("Touch"))
+
+
+func show_main_menu() -> void:
+	GameManager.navigate(GameManager.State.MAIN_MENU)
+	_replace(Menu.instantiate())
+	_bind(_button("Home/Play"), show_lobby)
+	_bind(_button("Home/HowTo"), _show_help)
+	_wire_settings()
+	var quit := _button("ExitConfirmation/Center/Card/Content/Actions/Leave")
+	_remove_preview_connections(quit)
+	_bind(quit, _quit_game)
+	_wire_clicks(screen)
+	_button("Home/Play").grab_focus()
+
+
+func _quit_game() -> void:
+	stop_audio()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().quit()
+
+
+func stop_audio() -> void:
+	for child in $Sound.get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+
+
+func _show_help() -> void:
+	_replace(HowTo.instantiate())
+	_label("Steps/Crew/RoomDetail").text = "Choose Play locally in the Reef Lobby to share one keyboard."
+	_label("Steps/Crew/PairDetail").text = "Orange swims with WASD. Blue swims with the arrow keys. Esc pauses the dive."
+	for path in ["Steps/Crew/Menu", "Steps/Reefs/Menu", "Steps/Exit/Finish"]:
+		_bind(_button(path), show_main_menu)
+	_wire_clicks(screen)
+	_button("Steps/Crew/Next").grab_focus()
+
+
+func _wire_settings() -> void:
+	for setting in ["music", "effects"]:
+		var controls := ["Music", "MusicRow/MusicValue"] if setting == "music" else ["Volume", "VolumeRow/VolumeValue"]
+		var value := save.volume(setting, 55.0 if setting == "music" else 65.0)
+		for path: String in controls:
+			var input := screen.get_node(SETTINGS + path) as Range
+			input.set_value_no_signal(value)
+			input.value_changed.connect(_change_volume.bind(setting))
+	var motion := _button(SETTINGS + "MotionRow/MotionToggle")
+	motion.button_pressed = save.motion_enabled()
+	motion.toggled.connect(func(enabled: bool) -> void: save.set_setting("motion", enabled))
+
+
+func _change_volume(value: float, setting: String) -> void:
+	save.set_setting(setting, value)
+	_apply_audio()
+
+
+func _apply_audio() -> void:
+	($Sound/Music as AudioStreamPlayer).volume_linear = save.volume("music", 55.0) / 100.0
+	for cue in ["Touch", "Pearl", "Stage", "Complete", "End"]:
+		($Sound.get_node(cue) as AudioStreamPlayer).volume_linear = save.volume("effects", 65.0) / 100.0
+
+
+func show_lobby() -> void:
+	GameManager.navigate(GameManager.State.LOBBY)
+	_replace(Lobby.instantiate())
+	_label(COLUMN + "Eyebrow/Mode").text = "LOCAL CO-OP"
+	_label(COLUMN + "Intro").text = "Two divers share one keyboard."
+	var host := _button(FORM + "Choose/Host")
+	var join := _button(FORM + "Choose/Join")
+	var leave := _button(FOOTER + "LeaveRoom")
+	for button in [host, join, leave, _button(FORM + "EnterRoom")]:
+		_remove_preview_connections(button)
+	host.text = "Play locally"
+	join.disabled = true
+	join.tooltip_text = "Online rooms are unavailable in this local build."
+	_bind(host, _show_waiting_room)
+	_bind(leave, _leave_waiting_room)
+	_bind(_button(FOOTER + "Back"), show_main_menu)
+	_bind(_button(ROOM + "StartGame"), show_stage_selection)
+	_button(ROOM + "Ready").toggled.connect(_set_ready)
+	_wire_clicks(screen)
+	host.grab_focus()
+
+
+func _show_waiting_room() -> void:
+	GameManager.navigate(GameManager.State.WAITING_ROOM)
+	_label(COLUMN + "Title").text = "Waiting room"
+	_label(COLUMN + "Intro").text = "Confirm both divers are ready."
+	(screen.get_node(COLUMN + "Card/Form") as Control).hide()
+	(screen.get_node(COLUMN + "Card/Room") as Control).show()
+	_button(FOOTER + "Back").hide()
+	_button(FOOTER + "LeaveRoom").show()
+	_label(ROOM + "Invite/CodeColumn/RoomCodeLabel").text = "DIVE MODE"
+	_label(ROOM + "Invite/CodeColumn/InviteCode").text = "Local"
+	var nickname := (screen.get_node(FORM + "Nickname") as LineEdit).text.strip_edges()
+	_label(ROOM + "ListScroll/Roster/Player").text = "%s · WASD" % (nickname if not nickname.is_empty() else "Orange fish")
+	_label(ROOM + "ListScroll/Roster/Role").text = "Blue fish · Arrow keys"
+	var ready := _button(ROOM + "Ready")
+	ready.show()
+	ready.set_pressed_no_signal(false)
+	_set_ready(false)
+	ready.grab_focus()
+
+
+func _leave_waiting_room() -> void:
+	GameManager.navigate(GameManager.State.LOBBY)
+	_label(COLUMN + "Title").text = "Reef Lobby"
+	_label(COLUMN + "Intro").text = "Two divers share one keyboard."
+	(screen.get_node(COLUMN + "Card/Room") as Control).hide()
+	(screen.get_node(COLUMN + "Card/Form") as Control).show()
+	_button(FOOTER + "LeaveRoom").hide()
+	_button(FOOTER + "Back").show()
+	_button(FORM + "Choose/Host").grab_focus()
+
+
+func _set_ready(ready: bool) -> void:
+	_button(ROOM + "StartGame").disabled = not ready
+
+
+func show_stage_selection() -> void:
+	GameManager.navigate(GameManager.State.STAGE_SELECTION)
+	_replace(Selector.instantiate())
+	_label("Section").text = "LOCAL CO-OP   /   TWO DIVERS"
+	_bind(_button("Back"), show_lobby)
+	for stage_id in range(1, Level.STAGES.size() + 1):
+		var card := "Card%d/" % stage_id
+		var button := _button(card + "Open")
+		var best := save.best_time(stage_id)
+		if best >= 0.0:
+			button.tooltip_text = "Best clear: %.2f seconds" % best
+		_bind(button, start_stage.bind(stage_id))
+	_wire_clicks(screen)
+	_button("Card1/Open").grab_focus()
+
+
+func start_stage(stage_id: int) -> void:
+	if stage_id < 1 or stage_id > Level.STAGES.size():
+		return
+	var next_level := Level.new()
+	var view := next_level.build(stage_id)
+	view.add_child(next_level)
+	_replace(view)
+	level = next_level
+
+	pause_menu = Pause.instantiate()
+	screen.add_child(pause_menu)
+	pause_menu.hide()
+	var resume := pause_menu.get_node(PAUSE_ACTIONS + "Continue") as Button
+	var leave := pause_menu.get_node(PAUSE_ACTIONS + "Leave") as Button
+	_bind(resume, GameManager.toggle_pause)
+	_bind(leave, show_lobby)
+	var restart := resume.duplicate(0) as Button
+	restart.name = "Restart"
+	restart.text = "Restart stage"
+	leave.get_parent().add_child(restart)
+	leave.get_parent().move_child(restart, leave.get_index())
+	_bind(restart, start_stage.bind(stage_id))
+	_bind(_button("Pause"), GameManager.toggle_pause)
+	_bind(_button("Stages"), show_stage_selection)
+	_wire_clicks(screen)
+	level.start(stage_id)
+	_sound("Stage")
+
+
+func _state_changed(state: int) -> void:
+	if pause_menu:
+		pause_menu.visible = state == GameManager.State.PAUSED
+		_button("Pause").disabled = pause_menu.visible
+		_button("Stages").disabled = pause_menu.visible
+		if pause_menu.visible:
+			(pause_menu.get_node(PAUSE_ACTIONS + "Continue") as Button).grab_focus()
+		else:
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus and pause_menu.is_ancestor_of(focus):
+				focus.release_focus()
+
+
+func _on_pearl(_id: String, _player_id: int) -> void:
+	_sound("Pearl")
+
+
+func _on_gate() -> void:
+	_sound("Stage")
+
+
+func _on_respawn(_id: int) -> void:
+	_sound("Touch")
+
+
+func _on_clear(stage_id: int, elapsed: float) -> void:
+	save.record_clear(stage_id, elapsed)
+	_sound("Complete")
+	_show_result.call_deferred(true, GameManager.attempt)
+
+
+func _on_over(_stage_id: int) -> void:
+	_sound("End")
+	_show_result.call_deferred(false, GameManager.attempt)
+
+
+func _show_result(won: bool, completed_attempt: int) -> void:
+	var expected := GameManager.State.STAGE_CLEAR if won else GameManager.State.GAME_OVER
+	if GameManager.attempt != completed_attempt or GameManager.state != expected:
+		return
+	_replace((Clear if won else Over).instantiate())
+	_label(SUMMARY + "Stats/Score/Values/Value").text = "%d / 2" % GameManager.at_exit.size()
+	_label(SUMMARY + "Stats/Count/Values/Value").text = "%d / 5" % GameManager.collected.size()
+	_label(SUMMARY + "SharedTime").text = ("TIME LEFT   " if won else "TEAM TIME   ") + GameManager.time_text()
+	for pearl_i in range(1, Constants.PEARLS_REQUIRED + 1):
+		var pearl := screen.get_node(SUMMARY + "Pearls/Pearl%d" % pearl_i) as TextureRect
+		pearl.modulate.a = 1.0 if pearl_i <= GameManager.collected.size() else 0.24
+	if won:
+		_bind(_button(SUMMARY + "Again"), show_stage_selection)
+	else:
+		_bind(_button(SUMMARY + "Again"), start_stage.bind(GameManager.current_stage))
+	_bind(_button(SUMMARY + "Lobby"), show_lobby)
+	_wire_clicks(screen)
+	_button(SUMMARY + "Again").grab_focus()
