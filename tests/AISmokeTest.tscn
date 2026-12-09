@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://lvgcm6cos1so"]
+
+[ext_resource type="Script" uid="uid://df7s7m03lrher" path="res://tests/AISmokeTest.gd" id="1_62spq"]
+
+[node name="AISmokeTest_tscn" type="Node2D" unique_id=185951469]
+visible = false
+script = ExtResource("1_62spq")

@@ -13,7 +13,7 @@ Two players guide an orange fish and a blue fish through four underwater stages.
 | UI/UX | Design the player journey and make the team’s goal, progress, and next action clear on every screen. | Interface prototype completed. |
 | GDScript | Implement fish movement, collisions, pearl collection, switches, gates, the timer, and stage outcomes. | Hala integrated all four stages into the local two-player game on `main`. |
 | Multiplayer | Connect hosts and guests through room codes and keep both players’ positions, ready states, pearls, timer, and results in sync. | — |
-| AI | Implement the shark’s patrol and its response when a player swims within reach. | — |
+| AI | Integrate a local LLM-powered chatbot and dynamic gameplay companion. | Ocean Guide implemented and tested by Osaid on `role-ai-interation`. |
 
 ## UI/UX implementation
 
@@ -62,3 +62,81 @@ Hala connected the existing stage scenes to the game rules on `role-gd`. The tea
 1. On `main`, open `project.godot` in Godot 4.7 and press **F5** to run the project.
 2. Choose **Play**, then **Play locally**. Select **Ready**, press **Start Game**, and open **Sunlit Shoals**.
 3. Hold **D** to swim right with the orange fish, then hold **Right Arrow** to move the blue fish. Swim over a pearl and watch the shared counter change from **0/5** to **1/5**.
+
+
+## AI Integration
+
+Osaid Motawi implemented the Ocean Guide AI companion on the `role-ai-interation` branch using NobodyWho and a locally running Qwen3-1.7B model.
+
+### AI Features
+
+| Feature | Implementation |
+| --- | --- |
+| Local LLM | Qwen3-1.7B with GGUF quantization, running locally on the CPU. |
+| AI Chatbot | Players can ask questions about game rules, objectives, and their current progress. |
+| Dynamic Companion | Automatically generates reactions to gameplay events. |
+| Game Context | Provides the model with the current stage, players, pearls, timer, gates, and other gameplay information. |
+| Hint Engine | Generates rule-based hints from the current game state to improve response accuracy. |
+| Prompt Engineering | Defines the companion's personality, response rules, and gameplay constraints. |
+| Asynchronous Generation | Generates responses without freezing gameplay or stopping the timer. |
+| JSON Validation | Validates structured model responses before displaying them. |
+| Response Caching | Stores successful player responses for 30 seconds, with a maximum of 50 entries. |
+| Rate Limiting | Applies a two-second interval between player requests. |
+| Timeout and Fallback | Handles unavailable models, invalid responses, and requests exceeding 10 seconds. |
+| Context Reset | Resets conversation history between requests without reloading the model. |
+| Chat Interface | Provides a themed in-game interface with message bubbles, automatic scrolling, and status indicators. |
+| Input Management | Prevents gameplay controls and test shortcuts from interfering with chat input. |
+
+### AI Architecture
+
+![alt text](<Ocean Guide AI Architecture Infographic.png>)
+
+### AI Files
+
+| File | Responsibility |
+| --- | --- |
+| `autoload/AIService.gd` | Model initialization, inference, caching, rate limiting, timeout handling, and response validation. |
+| `ai/core/GameContext.gd` | Converts the current game state into readable context. |
+| `ai/core/GameKnowledge.gd` | Stores game rules and stage-specific knowledge. |
+| `ai/core/HintEngine.gd` | Determines the next gameplay objective using game rules. |
+| `ai/core/OceanEvents.gd` | Handles gameplay events and generates dynamic AI reactions. |
+| `ai/prompts/OceanPrompt.gd` | Builds structured prompts for the language model. |
+| `ai/ui/OceanGuideUI.gd` | Displays player questions and AI-generated responses. |
+| `gameplay/LocalInputController.gd` | Prevents movement and interaction conflicts during text entry. |
+| `tests/AILiveTest.gd` | Tests AI response generation during live gameplay. |
+| `tests/AISmokeTest.gd` | Tests basic AI functionality. |
+
+### Model Setup
+
+1. Ensure the NobodyWho Godot plugin is installed and enabled.
+2. Obtain the `Qwen_Qwen3-1.7B-Q4_K_M.gguf` model.
+3. Place the model inside `ai/models/`.
+4. Open the project in Godot 4.7 and press **F5**.
+5. Start a stage and select **Ocean Guide**.
+
+GGUF model files are excluded from Git because of their large size.
+
+### Testing
+
+The AI integration was tested during gameplay across all four stages.
+
+- Successful local model initialization.
+- Structured JSON response generation.
+- Gameplay-aware questions and hints.
+- Dynamic stage and gameplay reactions.
+- Asynchronous inference while the game timer continues.
+- Cache hits, cache expiration, and rate limiting.
+- Timeout and missing-model fallback handling.
+- Chat input and gameplay control separation.
+
+Press **H** during gameplay to run the live AI test. The test reports the response time, current game context, verified hint, and game timer progression in the Godot Output panel.
+
+### Known Limitations
+
+- The local language model may occasionally produce inaccurate gameplay advice.
+- Inference speed depends on the available hardware.
+- Outdated event responses are discarded when gameplay state changes.
+- Victory and defeat messages are displayed on the result screen.
+  If players leave before generation completes, outdated responses
+  are discarded.
+
