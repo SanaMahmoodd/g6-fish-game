@@ -29,6 +29,8 @@ func _ready() -> void:
 	save.load_from_disk()
 	_apply_audio()
 	GameManager.game_state_changed.connect(_state_changed)
+	multiplayer.peer_connected.connect(_network_player_connected)
+	multiplayer.connected_to_server.connect(_network_player_connected.bind(1))
 	GameManager.pearl_collected.connect(_on_pearl)
 	GameManager.gate_opened.connect(_on_gate)
 	GameManager.player_respawned.connect(_on_respawn)
@@ -136,26 +138,86 @@ func _apply_audio() -> void:
 		($Sound.get_node(cue) as AudioStreamPlayer).volume_linear = save.volume("effects", 65.0) / 100.0
 
 
+
 func show_lobby() -> void:
 	GameManager.navigate(GameManager.State.LOBBY)
 	_replace(Lobby.instantiate())
-	_label(COLUMN + "Eyebrow/Mode").text = "LOCAL CO-OP"
-	_label(COLUMN + "Intro").text = "Two divers share one keyboard."
+	_label(COLUMN + "Eyebrow/Mode").text = "MULTIPLAYER"
+	_label(COLUMN + "Intro").text = "Host or join a game."
+
 	var host := _button(FORM + "Choose/Host")
 	var join := _button(FORM + "Choose/Join")
 	var leave := _button(FOOTER + "LeaveRoom")
+
 	for button in [host, join, leave, _button(FORM + "EnterRoom")]:
 		_remove_preview_connections(button)
-	host.text = "Play locally"
-	join.disabled = true
-	join.tooltip_text = "Online rooms are unavailable in this local build."
-	_bind(host, _show_waiting_room)
-	_bind(leave, _leave_waiting_room)
+
+	host.text = "Host Game"
+	join.text = "Join Game"
+	join.disabled = false
+
+	(screen.get_node(FORM + "CodeBlock") as Control).show()
+	_label(FORM + "CodeBlock/CodeLabel").text = "Host IP address"
+
+	var address := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	address.max_length = 0
+	address.text = "127.0.0.1"
+
+	_button(FORM + "EnterRoom").hide()
+
+	var local_button := Button.new()
+	local_button.text = "Play locally"
+	screen.get_node(COLUMN + "Card/Form").add_child(local_button)
+
+	_bind(local_button, _show_waiting_room)
+	_bind(host, _host_online_game)
+	_bind(join, _join_online_game)
+	_bind(leave, _leave_network_lobby)
 	_bind(_button(FOOTER + "Back"), show_main_menu)
 	_bind(_button(ROOM + "StartGame"), show_stage_selection)
+
 	_button(ROOM + "Ready").toggled.connect(_set_ready)
 	_wire_clicks(screen)
 	host.grab_focus()
+
+
+func _host_online_game() -> void:
+	var error := NetworkManager.host_game()
+
+	if error == OK:
+		_label(COLUMN + "Intro").text = "Hosting! Waiting for guest..."
+		_lock_network_lobby()
+	else:
+		_label(COLUMN + "Intro").text = "Hosting failed: %s" % error
+
+
+func _join_online_game() -> void:
+	var address := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	var error := NetworkManager.join_game(address.text.strip_edges())
+
+	if error == OK:
+		_label(COLUMN + "Intro").text = "Connecting to host..."
+		_lock_network_lobby()
+	else:
+		_label(COLUMN + "Intro").text = "Connection failed: %s" % error
+
+
+func _lock_network_lobby() -> void:
+	_button(FORM + "Choose/Host").disabled = true
+	_button(FORM + "Choose/Join").disabled = true
+	_button(FOOTER + "Back").hide()
+	_button(FOOTER + "LeaveRoom").show()
+
+	for child in screen.get_node(COLUMN + "Card/Form").get_children():
+		if child is Button:
+			child.disabled = true
+
+
+func _leave_network_lobby() -> void:
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		NetworkManager.leave_game()
+	show_lobby()
+
 
 
 func _show_waiting_room() -> void:
@@ -292,3 +354,6 @@ func _show_result(won: bool, completed_attempt: int) -> void:
 	_bind(_button(SUMMARY + "Lobby"), show_lobby)
 	_wire_clicks(screen)
 	_button(SUMMARY + "Again").grab_focus()
+func _network_player_connected(_id: int) -> void:
+	print("Lobby connection detected!")
+	_label(COLUMN + "Intro").text = "Connected! Both players are in the room."
