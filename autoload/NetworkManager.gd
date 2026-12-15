@@ -2,6 +2,8 @@
 extends Node
 
 signal players_updated
+signal guest_left
+signal session_ended(message: String)
 
 const PORT = 7000
 const MAX_CLIENTS = 1
@@ -72,9 +74,9 @@ func _on_peer_disconnected(id: int):
 
 	if multiplayer.is_server():
 		players.erase(id)
-		ready_players.erase(id)
-		sync_players.rpc(players)
-		_broadcast_ready()
+		ready_players.clear()
+		players_updated.emit()
+		guest_left.emit()
 
 
 func _on_connected():
@@ -85,11 +87,19 @@ func _on_connected():
 func _on_connection_failed():
 	print("Connection failed!")
 	leave_game()
+	session_ended.emit("Could not connect. Check the host's IP address.")
 
 
 func _on_server_disconnected():
 	print("Host disconnected!")
 	leave_game()
+	session_ended.emit("The host left the game.")
+
+
+# Tell the other player right away when this window is closed.
+func _exit_tree() -> void:
+	if is_online_game():
+		multiplayer.multiplayer_peer.close()
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -299,8 +309,23 @@ func send_pause() -> void:
 		GameManager.toggle_pause()
 		return
 
+	if multiplayer.is_server():
+		_toggle_online_pause()
+	else:
+		request_network_pause.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_network_pause() -> void:
 	if not multiplayer.is_server():
 		return
 
+	if not players.has(multiplayer.get_remote_sender_id()):
+		return
+
+	_toggle_online_pause()
+
+
+func _toggle_online_pause() -> void:
 	GameManager.toggle_pause()
 	send_final_snapshot()

@@ -30,6 +30,8 @@ func _ready() -> void:
 	_apply_audio()
 	GameManager.game_state_changed.connect(_state_changed)
 	NetworkManager.players_updated.connect(_update_network_players)
+	NetworkManager.guest_left.connect(_on_guest_left)
+	NetworkManager.session_ended.connect(_on_session_ended)
 	multiplayer.peer_connected.connect(_network_player_connected)
 	multiplayer.connected_to_server.connect(_network_player_connected.bind(1))
 	GameManager.pearl_collected.connect(_on_pearl)
@@ -273,17 +275,27 @@ func _set_ready(ready: bool) -> void:
 func show_stage_selection() -> void:
 	GameManager.navigate(GameManager.State.STAGE_SELECTION)
 	_replace(Selector.instantiate())
-	_label("Section").text = "LOCAL CO-OP   /   TWO DIVERS"
-	_bind(_button("Back"), show_lobby)
+
+	if _is_guest():
+		_label("Section").text = "ONLINE CO-OP   /   HOST IS CHOOSING"
+	elif NetworkManager.is_online_game():
+		_label("Section").text = "ONLINE CO-OP   /   YOU CHOOSE"
+	else:
+		_label("Section").text = "LOCAL CO-OP   /   TWO DIVERS"
+
+	_bind(_button("Back"), _leave_network_lobby)
 	for stage_id in range(1, Level.STAGES.size() + 1):
 		var card := "Card%d/" % stage_id
 		var button := _button(card + "Open")
 		var best := save.best_time(stage_id)
 		if best >= 0.0:
 			button.tooltip_text = "Best clear: %.2f seconds" % best
+		button.disabled = _is_guest()
 		_bind(button, select_stage.bind(stage_id))
 	_wire_clicks(screen)
-	_button("Card1/Open").grab_focus()
+
+	if not _is_guest():
+		_button("Card1/Open").grab_focus()
 
 
 func start_stage(stage_id: int) -> void:
@@ -301,7 +313,7 @@ func start_stage(stage_id: int) -> void:
 	var resume := pause_menu.get_node(PAUSE_ACTIONS + "Continue") as Button
 	var leave := pause_menu.get_node(PAUSE_ACTIONS + "Leave") as Button
 	_bind(resume, NetworkManager.send_pause)
-	_bind(leave, show_lobby)
+	_bind(leave, _leave_network_lobby)
 	var restart := resume.duplicate(0) as Button
 	restart.name = "Restart"
 	restart.text = "Restart stage"
@@ -309,7 +321,10 @@ func start_stage(stage_id: int) -> void:
 	leave.get_parent().move_child(restart, leave.get_index())
 	_bind(restart, select_stage.bind(stage_id))
 	_bind(_button("Pause"), NetworkManager.send_pause)
-	_bind(_button("Stages"), show_stage_selection)
+	_bind(_button("Stages"), _open_stage_selection)
+	if _is_guest():
+		_button("Stages").hide()
+		restart.hide()
 	_wire_clicks(screen)
 	level.start(stage_id)
 	_sound("Stage")
@@ -363,15 +378,23 @@ func _show_result(won: bool, completed_attempt: int) -> void:
 		var pearl := screen.get_node(SUMMARY + "Pearls/Pearl%d" % pearl_i) as TextureRect
 		pearl.modulate.a = 1.0 if pearl_i <= GameManager.collected.size() else 0.24
 	if won:
-		_bind(_button(SUMMARY + "Again"), show_stage_selection)
+		_bind(_button(SUMMARY + "Again"), _open_stage_selection)
 	else:
 		_bind(_button(SUMMARY + "Again"), select_stage.bind(GameManager.current_stage))
-	_bind(_button(SUMMARY + "Lobby"), show_lobby)
+	_bind(_button(SUMMARY + "Lobby"), _leave_network_lobby)
 	_wire_clicks(screen)
-	_button(SUMMARY + "Again").grab_focus()
+	var again := _button(SUMMARY + "Again") as Button
+	if _is_guest():
+		again.text = "Waiting for host"
+		again.disabled = true
+	else:
+		again.grab_focus()
+
+
 func _network_player_connected(_id: int) -> void:
 	print("Lobby connection detected!")
-	_label(COLUMN + "Intro").text = "Connected! Both players are in the room."
+	if screen.has_node(COLUMN + "Intro"):
+		_label(COLUMN + "Intro").text = "Connected! Both players are in the room."
 
 
 
@@ -422,3 +445,27 @@ func select_stage(stage_id: int) -> void:
 			NetworkManager.select_online_stage(stage_id)
 	else:
 		start_stage(stage_id)
+
+
+func _is_guest() -> bool:
+	return NetworkManager.is_online_game() and not multiplayer.is_server()
+
+
+func _open_stage_selection() -> void:
+	if not NetworkManager.is_online_game():
+		show_stage_selection()
+	elif multiplayer.is_server():
+		NetworkManager.open_stage_selection.rpc()
+
+
+# Host only: the guest left, so go back to the lobby and keep hosting.
+func _on_guest_left() -> void:
+	show_lobby()
+	_lock_network_lobby()
+	_label(COLUMN + "Intro").text = "Your partner left. Waiting for a new guest..."
+
+
+# Guest only: the host left or could not be reached.
+func _on_session_ended(message: String) -> void:
+	show_lobby()
+	_label(COLUMN + "Intro").text = message
