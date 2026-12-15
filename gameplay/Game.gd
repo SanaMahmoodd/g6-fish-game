@@ -160,11 +160,12 @@ func show_lobby() -> void:
 	join.disabled = false
 
 	(screen.get_node(FORM + "CodeBlock") as Control).show()
-	_label(FORM + "CodeBlock/CodeLabel").text = "Host IP address"
+	_label(FORM + "CodeBlock/CodeLabel").text = "Room code"
 
 	var address := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
 	address.max_length = 0
-	address.text = "127.0.0.1"
+	address.text = ""
+	address.placeholder_text = "Enter the host's code to join"
 
 	_button(FORM + "EnterRoom").hide()
 
@@ -193,8 +194,8 @@ func _host_online_game() -> void:
 	var error := NetworkManager.host_game()
 
 	if error == OK:
-		_label(COLUMN + "Intro").text = "Hosting! Waiting for guest..."
 		_lock_network_lobby()
+		_show_room_code("Send this code to your partner.")
 	else:
 		_label(COLUMN + "Intro").text = "Hosting failed: %s" % error
 
@@ -205,8 +206,13 @@ func _join_online_game() -> void:
 	if NetworkManager.player_name.is_empty():
 		NetworkManager.player_name = "Guest"
 
-	var address := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
-	var error := NetworkManager.join_game(address.text.strip_edges())
+	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	var address := NetworkManager.read_room_code(field.text)
+	if address.is_empty():
+		_label(COLUMN + "Intro").text = "That room code is not valid. Check it and try again."
+		return
+
+	var error := NetworkManager.join_game(address)
 
 	if error == OK:
 		_label(COLUMN + "Intro").text = "Connecting to host..."
@@ -225,6 +231,18 @@ func _lock_network_lobby() -> void:
 	for child in screen.get_node(COLUMN + "Card/Form").get_children():
 		if child is Button:
 			child.disabled = true
+
+
+# Host only: show the code, or the IP address if no code could be made.
+func _show_room_code(message: String) -> void:
+	var address := NetworkManager.lan_address
+	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	field.add_theme_stylebox_override("read_only", field.get_theme_stylebox("normal"))
+	field.add_theme_color_override("font_uneditable_color", Color("#ffc38d"))
+	field.editable = false
+	field.text = address if NetworkManager.room_code.is_empty() else NetworkManager.room_code
+	_label(FORM + "CodeBlock/CodeLabel").text = "Your room code (IP %s)" % address
+	_label(COLUMN + "Intro").text = message
 
 
 func _leave_network_lobby() -> void:
@@ -413,7 +431,8 @@ func _update_network_players() -> void:
 
 	_label(COLUMN + "Title").text = "Waiting room"
 	_label(COLUMN + "Intro").text = "Both players connected!"
-	_label(ROOM + "Invite/CodeColumn/InviteCode").text = "LAN"
+	_label(ROOM + "Invite/CodeColumn/InviteCode").text = (
+		"LAN" if NetworkManager.room_code.is_empty() else NetworkManager.room_code)
 
 	var roster = screen.get_node(ROOM + "ListScroll/Roster")
 
@@ -462,7 +481,7 @@ func _open_stage_selection() -> void:
 func _on_guest_left() -> void:
 	show_lobby()
 	_lock_network_lobby()
-	_label(COLUMN + "Intro").text = "Your partner left. Waiting for a new guest..."
+	_show_room_code("Your partner left. Waiting for a new guest...")
 
 
 # Guest only: the host left or could not be reached.

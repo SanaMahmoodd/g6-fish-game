@@ -8,6 +8,17 @@ signal session_ended(message: String)
 const PORT = 7000
 const MAX_CLIENTS = 1
 
+# Room codes: 6 letters that hold the host's local network address.
+# 0, 1, I and O are left out because they look alike.
+const CODE_LETTERS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+const CODE_LENGTH := 6
+const CODE_NETWORKS: Array[int] = [10, 172, 192, 100]
+const VIRTUAL_ADAPTERS: Array[String] = ["virtual", "vethernet", "vmware", "hyper-v",
+	"wsl", "docker", "vpn", "hamachi", "radmin", "zerotier", "tailscale", "bluetooth"]
+
+var room_code := ""
+var lan_address := ""
+
 var player_name: String = "Player"
 var players: Dictionary = {}
 var ready_players: Dictionary = {}
@@ -32,10 +43,12 @@ func host_game() -> Error:
 	multiplayer.multiplayer_peer = peer
 	players.clear()
 	ready_players.clear()
+	lan_address = find_lan_address()
+	room_code = make_room_code(lan_address)
 	players[1] = player_name
 	players_updated.emit()
 
-	print("Game hosted on port ", PORT)
+	print("Game hosted on port ", PORT, " | code: ", room_code, " | address: ", lan_address)
 	return OK
 
 
@@ -48,6 +61,7 @@ func join_game(address: String) -> Error:
 
 	players.clear()
 	ready_players.clear()
+	room_code = make_room_code(address)
 	multiplayer.multiplayer_peer = peer
 
 	print("Connecting to ", address)
@@ -87,7 +101,7 @@ func _on_connected():
 func _on_connection_failed():
 	print("Connection failed!")
 	leave_game()
-	session_ended.emit("Could not connect. Check the host's IP address.")
+	session_ended.emit("Could not connect. Check the code and use the same Wi-Fi.")
 
 
 func _on_server_disconnected():
@@ -329,3 +343,86 @@ func request_network_pause() -> void:
 func _toggle_online_pause() -> void:
 	GameManager.toggle_pause()
 	send_final_snapshot()
+
+
+# Turns a local address such as 192.168.1.5 into a 6-letter room code.
+# Returns "" if the address cannot be shared as a code.
+func make_room_code(address: String) -> String:
+	var parts := address.split(".")
+	if parts.size() != 4:
+		return ""
+
+	var network := CODE_NETWORKS.find(parts[0].to_int())
+	if network == -1:
+		return ""
+
+	var number := network
+	for i in [1, 2, 3]:
+		number = number * 256 + parts[i].to_int()
+
+	# Check value: every real code divides by 13, so most typos are caught.
+	number *= 16
+	number += posmod(-number, 13)
+
+	var code := ""
+	for i in CODE_LENGTH:
+		code = CODE_LETTERS[number & 31] + code
+		number >>= 5
+	return code
+
+
+# Turns a room code back into an address. A typed IP address also works.
+# Returns "" if the text is not valid.
+func read_room_code(text: String) -> String:
+	var code := text.strip_edges().to_upper()
+	if code.is_valid_ip_address():
+		return code
+	if code.length() != CODE_LENGTH:
+		return ""
+
+	var number := 0
+	for letter in code:
+		var value := CODE_LETTERS.find(letter)
+		if value == -1:
+			return ""
+		number = number * 32 + value
+
+	if number % 13 != 0:
+		return ""
+
+	number >>= 4
+	return "%d.%d.%d.%d" % [CODE_NETWORKS[number >> 24],
+		(number >> 16) & 255, (number >> 8) & 255, number & 255]
+
+
+# Finds this PC's Wi-Fi or Ethernet address and avoids virtual adapters.
+func find_lan_address() -> String:
+	var best := "127.0.0.1"
+	var best_score := -100
+
+	for adapter in IP.get_local_interfaces():
+		var adapter_name := str(adapter["friendly"]).to_lower()
+
+		for entry in adapter["addresses"]:
+			var address := str(entry)
+			if address.contains(":") or address.begins_with("127.") or address.begins_with("169.254."):
+				continue
+
+			var score := 0
+			if adapter_name.contains("wi-fi") or adapter_name.contains("wlan"):
+				score += 3
+			if address.ends_with(".1"):
+				score -= 2
+			if make_room_code(address).is_empty():
+				score -= 5
+			if address.begins_with("192.168.56."):
+				score -= 10
+			for word in VIRTUAL_ADAPTERS:
+				if adapter_name.contains(word):
+					score -= 10
+
+			if score > best_score:
+				best_score = score
+				best = address
+
+	return best
