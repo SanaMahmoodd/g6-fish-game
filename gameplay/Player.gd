@@ -29,4 +29,8 @@ func _face(id: int, direction: Vector2i) -> void:
 		return
 	_fish.flip_h = false
 	var heading := get_node("Fish/Water/Heading") as Node3D
-	heading.rotation.z = -Vector2(direction).angle()
+	if direction == Vector2i.LEFT:
+		# Turn around instead of rolling over, so the fish stays upright.
+		heading.rotation = Vector3(0, PI, 0)
+	else:
+		heading.rotation = Vector3(0, 0, -Vector2(direction).angle())

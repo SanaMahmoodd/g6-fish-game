@@ -70,7 +70,7 @@ Tariq built the online mode on `role-multiplayer` using Godot's multiplayer API 
 
 | Feature | How it works |
 | --- | --- |
-| Room codes | The host gets a six-character code to share. It holds the host's local network address plus a check value that catches most typos. The guest can also enter the IP address directly. |
+| Room codes | The host gets a new eight-character code for every room. It holds the host's local network address, scrambled with a random key, plus a check value that catches most typos. The guest can also enter the IP address directly. |
 | Lobby | Both players see each other's names and Ready states. **Start Game** unlocks when both are ready. The host chooses the stage and the guest's screen follows. |
 | Player ownership | The host steers the orange fish and the guest steers the blue fish. Both use **WASD** on their own keyboard. |
 | Host-authoritative gameplay | The guest sends movement, gate, and pause requests through RPCs. The host checks each request and runs the only real simulation. |

@@ -129,7 +129,13 @@ func _load_markers() -> void:
 func _process(_delta: float) -> void:
 	if _shark and GameManager.shark and GameManager.current_stage == 4:
 		_shark.global_position = Grid.local_to_world(GameManager.shark.position)
-		(_shark.get_node("Water/Heading") as Node3D).rotation.z = GameManager.shark.heading.angle()
+		var heading := GameManager.shark.heading
+		var shark_view := _shark.get_node("Water/Heading") as Node3D
+		if heading.x < 0.0:
+			# Turn around instead of rolling over, so the shark stays upright.
+			shark_view.rotation = Vector3(0, PI, 0)
+		else:
+			shark_view.rotation = Vector3(0, 0, heading.angle())
 		var stroke := _shark.get_node("Water/Heading/Model/AnimationPlayer") as AnimationPlayer
 		stroke.speed_scale = 1.0 if GameManager.is_running() else 0.0
 

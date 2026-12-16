@@ -213,7 +213,7 @@ func _join_online_game() -> void:
 		_label(COLUMN + "Intro").text = "That room code is not valid. Check it and try again."
 		return
 
-	var error := NetworkManager.join_game(address)
+	var error := NetworkManager.join_game(address, field.text)
 
 	if error == OK:
 		_label(COLUMN + "Intro").text = "Connecting to host..."

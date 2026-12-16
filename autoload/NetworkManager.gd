@@ -8,10 +8,14 @@ signal session_ended(message: String)
 const PORT = 7000
 const MAX_CLIENTS = 1
 
-# Room codes: 6 letters that hold the host's local network address.
+# Room codes: 8 letters that hold the host's local network address and a
+# random key, so every new room gets a different code.
 # 0, 1, I and O are left out because they look alike.
 const CODE_LETTERS := "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-const CODE_LENGTH := 6
+const CODE_LENGTH := 8
+const CODE_KEYS := 1024
+const CODE_MIX := 2654435761
+const CODE_MASK := 0x3FFFFFFF
 const CODE_NETWORKS: Array[int] = [10, 172, 192, 100]
 const VIRTUAL_ADAPTERS: Array[String] = ["virtual", "vethernet", "vmware", "hyper-v",
 	"wsl", "docker", "vpn", "hamachi", "radmin", "zerotier", "tailscale", "bluetooth"]
@@ -53,7 +57,7 @@ func host_game() -> Error:
 	return OK
 
 
-func join_game(address: String) -> Error:
+func join_game(address: String, typed_code := "") -> Error:
 	var peer = ENetMultiplayerPeer.new()
 	var error = peer.create_client(address, PORT)
 
@@ -62,7 +66,7 @@ func join_game(address: String) -> Error:
 
 	players.clear()
 	ready_players.clear()
-	room_code = make_room_code(address)
+	room_code = "" if typed_code.contains(".") else typed_code.strip_edges().to_upper()
 	multiplayer.multiplayer_peer = peer
 
 	print("Connecting to ", address)
@@ -395,7 +399,7 @@ func _toggle_online_pause() -> void:
 	send_final_snapshot()
 
 
-# Turns a local address such as 192.168.1.5 into a 6-letter room code.
+# Turns a local address such as 192.168.1.5 into an 8-letter room code.
 # Returns "" if the address cannot be shared as a code.
 func make_room_code(address: String) -> String:
 	var parts := address.split(".")
@@ -413,6 +417,11 @@ func make_room_code(address: String) -> String:
 	# Check value: every real code divides by 13, so most typos are caught.
 	number *= 16
 	number += posmod(-number, 13)
+
+	# The random key scrambles the number and is stored in front of it.
+	var key := randi() % CODE_KEYS
+	number ^= (key * CODE_MIX) & CODE_MASK
+	number |= key << 30
 
 	var code := ""
 	for i in CODE_LENGTH:
@@ -436,6 +445,10 @@ func read_room_code(text: String) -> String:
 		if value == -1:
 			return ""
 		number = number * 32 + value
+
+	# Read the key, then use it to unscramble the number.
+	var key := number >> 30
+	number = (number & CODE_MASK) ^ ((key * CODE_MIX) & CODE_MASK)
 
 	if number % 13 != 0:
 		return ""
@@ -463,7 +476,7 @@ func find_lan_address() -> String:
 				score += 3
 			if address.ends_with(".1"):
 				score -= 2
-			if make_room_code(address).is_empty():
+			if not CODE_NETWORKS.has(address.get_slice(".", 0).to_int()):
 				score -= 5
 			if address.begins_with("192.168.56."):
 				score -= 10
