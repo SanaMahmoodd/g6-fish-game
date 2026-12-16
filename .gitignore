@@ -4,3 +4,5 @@
 *.gguf
 
 /addons/nobodywho/~*.dll
+
+/addons/nobodywho/*.TMP

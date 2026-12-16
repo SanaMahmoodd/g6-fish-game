@@ -1,212 +1,695 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
-
 [ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
-
+[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/DejaVuSansCondensed.ttf" id="sub"]
 [ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl.svg" id="gem"]
+[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl_lagoon.png" id="bg"]
+[ext_resource type="PackedScene" path="res://fish_ui/swimming/gold.tscn" id="gold"]
+[ext_resource type="PackedScene" path="res://fish_ui/swimming/blue.tscn" id="blue"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/pressure_pad.svg" id="pad"]
+[ext_resource type="Texture2D" path="res://fish_ui/stages/art/shell_key.svg" id="key"]
+[ext_resource type="Texture2D" path="res://fish_ui/fish_lobby/assets/reef_fish.png" id="portraits"]
 
-[ext_resource type="Texture2D" path="res://fish_ui/fish_hud/assets/pearl_lagoon.png" id="lagoon"]
-
-[sub_resource type="StyleBoxFlat" id="Shell"]
-bg_color = Color(0.036,0.158,0.194,0.981)
-border_color = Color(0.38,0.567,0.525,1)
+[sub_resource type="StyleBoxFlat" id="panel0"]
+bg_color = Color(0.0431, 0.2078, 0.2510, 0.9843)
+border_color = Color(0.5216, 0.7765, 0.7059, 1.0000)
 border_width_left = 1
-content_margin_left = 32.0
-border_width_right = 1
-content_margin_right = 32.0
 border_width_top = 1
-content_margin_top = 24.0
 border_width_bottom = 1
-content_margin_bottom = 24.0
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
-shadow_color = Color(0.01,0.07,0.09,0.32)
-shadow_size = 9
-shadow_offset = Vector2(0,5)
+border_width_right = 1
+corner_radius_top_left = 27
+corner_radius_top_right = 27
+corner_radius_bottom_left = 27
+corner_radius_bottom_right = 27
 
-[sub_resource type="StyleBoxFlat" id="Inset"]
-bg_color = Color(0.062,0.223,0.25,1)
-border_color = Color(0.177,0.357,0.36,1)
+[sub_resource type="StyleBoxFlat" id="panel1"]
+bg_color = Color(0.0627, 0.2471, 0.2588, 0.1333)
+border_color = Color(0.4275, 0.7725, 0.6784, 0.2510)
 border_width_left = 1
-content_margin_left = 12.0
-border_width_right = 1
-content_margin_right = 12.0
 border_width_top = 1
-content_margin_top = 8.0
 border_width_bottom = 1
-content_margin_bottom = 8.0
-corner_radius_top_left = 11
-corner_radius_top_right = 11
-corner_radius_bottom_left = 11
-corner_radius_bottom_right = 11
+border_width_right = 1
+corner_radius_top_left = 21
+corner_radius_top_right = 21
+corner_radius_bottom_left = 21
+corner_radius_bottom_right = 21
+
+[sub_resource type="StyleBoxFlat" id="panel2"]
+bg_color = Color(0.1804, 0.2431, 0.2235, 1.0000)
+border_color = Color(1.0000, 0.7137, 0.4000, 0.6667)
+border_width_left = 1
+border_width_top = 1
+border_width_bottom = 1
+border_width_right = 1
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_left = 13
+corner_radius_bottom_right = 13
+
+[sub_resource type="AtlasTexture" id="Orange"]
+atlas = ExtResource("portraits")
+region = Rect2(95,34,830,610)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="panel4"]
+bg_color = Color(0.0824, 0.2471, 0.3137, 1.0000)
+border_color = Color(0.5412, 0.8510, 1.0000, 0.6667)
+border_width_left = 1
+border_width_top = 1
+border_width_bottom = 1
+border_width_right = 1
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_left = 13
+corner_radius_bottom_right = 13
+
+[sub_resource type="AtlasTexture" id="Blue"]
+atlas = ExtResource("portraits")
+region = Rect2(1340,136,710,467)
+filter_clip = true
 
 [node name="GameOver" type="Control"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_left = 0
+offset_top = 0
+offset_right = 1152
+offset_bottom = 648
+mouse_filter = 2
 theme = ExtResource("theme")
 
 [node name="Reef" type="TextureRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("lagoon")
-expand_mode = 1
-stretch_mode = 6
+offset_left = 0
+offset_top = 0
+offset_right = 1152
+offset_bottom = 648
 mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("bg")
 
 [node name="Veil" type="ColorRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.018,0.121,0.145,0.49)
+offset_left = 0
+offset_top = 0
+offset_right = 1152
+offset_bottom = 648
+mouse_filter = 2
+color = Color(0.0078, 0.1137, 0.1608, 0.3725)
+
+[node name="Mist" type="Node2D" parent="."]
+
+[node name="Fish1" instance=ExtResource("gold") parent="."]
+position = Vector2(124,280)
+scale = Vector2(0.47,0.47)
+flip_h = false
+
+[node name="Fish2" instance=ExtResource("blue") parent="."]
+position = Vector2(1028,280)
+scale = Vector2(0.47,0.47)
+flip_h = true
+
+[node name="Center" type="Control" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 1152
+offset_bottom = 648
 mouse_filter = 2
 
-[node name="Center" type="CenterContainer" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Card" type="Panel" parent="Center"]
+offset_left = 242
+offset_top = 40
+offset_right = 910
+offset_bottom = 608
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel0")
 
-[node name="Card" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(470, 0)
-theme_override_styles/panel = SubResource("Shell")
+[node name="Rim" type="Panel" parent="Center/Card"]
+offset_left = 9
+offset_top = 9
+offset_right = 659
+offset_bottom = 559
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel1")
 
-[node name="Summary" type="VBoxContainer" parent="Center/Card"]
-theme_override_constants/separation = 13
+[node name="Summary" type="Control" parent="Center/Card"]
+offset_left = 0
+offset_top = 0
+offset_right = 668
+offset_bottom = 568
+mouse_filter = 2
 
-[node name="Pearls" type="HBoxContainer" parent="Center/Card/Summary"]
-alignment = 1
-theme_override_constants/separation = 2
+[node name="Pearls" type="Control" parent="Center/Card/Summary"]
+offset_left = 0
+offset_top = 0
+offset_right = 668
+offset_bottom = 87
+mouse_filter = 2
 
 [node name="Pearl1" type="TextureRect" parent="Center/Card/Summary/Pearls"]
-custom_minimum_size = Vector2(34,34)
-texture = ExtResource("gem")
+offset_left = 181
+offset_top = 27
+offset_right = 239
+offset_bottom = 85
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
+texture = ExtResource("gem")
 
 [node name="Pearl2" type="TextureRect" parent="Center/Card/Summary/Pearls"]
-custom_minimum_size = Vector2(34,34)
-texture = ExtResource("gem")
+offset_left = 243
+offset_top = 23
+offset_right = 301
+offset_bottom = 81
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
+texture = ExtResource("gem")
 
 [node name="Pearl3" type="TextureRect" parent="Center/Card/Summary/Pearls"]
-custom_minimum_size = Vector2(34,34)
-texture = ExtResource("gem")
+offset_left = 305
+offset_top = 19
+offset_right = 363
+offset_bottom = 77
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
+texture = ExtResource("gem")
 
 [node name="Pearl4" type="TextureRect" parent="Center/Card/Summary/Pearls"]
-custom_minimum_size = Vector2(34,34)
-texture = ExtResource("gem")
+offset_left = 367
+offset_top = 23
+offset_right = 425
+offset_bottom = 81
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
+texture = ExtResource("gem")
 
 [node name="Pearl5" type="TextureRect" parent="Center/Card/Summary/Pearls"]
-custom_minimum_size = Vector2(34,34)
-texture = ExtResource("gem")
+offset_left = 429
+offset_top = 27
+offset_right = 487
+offset_bottom = 85
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-mouse_filter = 2
+texture = ExtResource("gem")
 
 [node name="Title" type="Label" parent="Center/Card/Summary"]
-text = "Game Over"
-theme_override_font_sizes/font_size = 44
-theme_override_colors/font_color = Color(1.0,0.945,0.837,1)
+offset_left = 0
+offset_top = 80
+offset_right = 668
+offset_bottom = 148
 mouse_filter = 2
-horizontal_alignment = 1
 theme_override_fonts/font = ExtResource("bold")
-theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
-theme_override_constants/shadow_offset_x = 2
-theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 55
+theme_override_colors/font_color = Color(1.0000, 0.9569, 0.8588, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Game Over"
+theme_override_colors/font_shadow_color = Color(0.02,0.10,0.14,1)
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/shadow_offset_x = 1
 
 [node name="Reason" type="Label" parent="Center/Card/Summary"]
-custom_minimum_size = Vector2(380,0)
-autowrap_mode = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.77,0.88,0.83,1)
-text = "Time ran out before both divers reached the exit."
+offset_left = 5
+offset_top = 145
+offset_right = 663
+offset_bottom = 179
 mouse_filter = 2
-
-
-[node name="Stats" type="HBoxContainer" parent="Center/Card/Summary"]
-theme_override_constants/separation = 12
-
-[node name="Score" type="PanelContainer" parent="Center/Card/Summary/Stats"]
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("Inset")
-
-[node name="Values" type="VBoxContainer" parent="Center/Card/Summary/Stats/Score"]
-theme_override_constants/separation = 0
-
-[node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
-text = "Divers at exit"
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.75,0.878,0.82,1)
-mouse_filter = 2
-horizontal_alignment = 1
-
-[node name="Value" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
-text = "1 / 2"
-theme_override_font_sizes/font_size = 28
-theme_override_colors/font_color = Color(1.0,0.756,0.51,1)
-mouse_filter = 2
-horizontal_alignment = 1
 theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.5255, 0.9216, 0.8039, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "TIME IS UP"
 
-[node name="Count" type="PanelContainer" parent="Center/Card/Summary/Stats"]
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("Inset")
+[node name="Stats" type="Control" parent="Center/Card/Summary"]
+offset_left = 0
+offset_top = 0
+offset_right = 668
+offset_bottom = 290
+mouse_filter = 2
 
-[node name="Values" type="VBoxContainer" parent="Center/Card/Summary/Stats/Count"]
-theme_override_constants/separation = 0
+[node name="Count" type="Control" parent="Center/Card/Summary/Stats"]
+offset_left = 29
+offset_top = 188
+offset_right = 232
+offset_bottom = 258
+mouse_filter = 2
+
+[node name="Values" type="Control" parent="Center/Card/Summary/Stats/Count"]
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 70
+mouse_filter = 2
 
 [node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Count/Values"]
-text = "Team pearls"
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.75,0.878,0.82,1)
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 34
 mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.6745, 0.8314, 0.8314, 1.0000)
 horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Team pearls"
 
 [node name="Value" type="Label" parent="Center/Card/Summary/Stats/Count/Values"]
-text = "5 / 5"
-theme_override_font_sizes/font_size = 28
-theme_override_colors/font_color = Color(1.0,0.756,0.51,1)
+offset_left = 0
+offset_top = 33
+offset_right = 203
+offset_bottom = 72
 mouse_filter = 2
-horizontal_alignment = 1
 theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1.0000, 0.8353, 0.5294, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "0 / 5"
+
+[node name="Divider1" type="ColorRect" parent="Center/Card/Summary/Stats"]
+offset_left = 232
+offset_top = 195
+offset_right = 233
+offset_bottom = 250
+mouse_filter = 2
+color = Color(0.2627, 0.4392, 0.4549, 1.0000)
+
+[node name="Score" type="Control" parent="Center/Card/Summary/Stats"]
+offset_left = 232
+offset_top = 188
+offset_right = 435
+offset_bottom = 258
+mouse_filter = 2
+
+[node name="Values" type="Control" parent="Center/Card/Summary/Stats/Score"]
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 70
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 34
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.6745, 0.8314, 0.8314, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "At exit"
+
+[node name="Value" type="Label" parent="Center/Card/Summary/Stats/Score/Values"]
+offset_left = 0
+offset_top = 33
+offset_right = 203
+offset_bottom = 72
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1.0000, 0.8353, 0.5294, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "0 / 2"
+
+[node name="Divider2" type="ColorRect" parent="Center/Card/Summary/Stats"]
+offset_left = 435
+offset_top = 195
+offset_right = 436
+offset_bottom = 250
+mouse_filter = 2
+color = Color(0.2627, 0.4392, 0.4549, 1.0000)
+
+[node name="Time" type="Control" parent="Center/Card/Summary/Stats"]
+offset_left = 435
+offset_top = 188
+offset_right = 638
+offset_bottom = 258
+mouse_filter = 2
+
+[node name="Values" type="Control" parent="Center/Card/Summary/Stats/Time"]
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 70
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Center/Card/Summary/Stats/Time/Values"]
+offset_left = 0
+offset_top = 0
+offset_right = 203
+offset_bottom = 34
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.6745, 0.8314, 0.8314, 1.0000)
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Time left"
 
 [node name="SharedTime" type="Label" parent="Center/Card/Summary"]
+offset_left = 435
+offset_top = 221
+offset_right = 638
+offset_bottom = 260
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1.0000, 0.8353, 0.5294, 1.0000)
 horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "00:00"
+
+[node name="Crew" type="Control" parent="Center/Card/Summary"]
+offset_left = 0
+offset_top = 284
+offset_right = 668
+offset_bottom = 464
+mouse_filter = 2
+
+[node name="P1" type="Panel" parent="Center/Card/Summary/Crew"]
+offset_left = 36
+offset_top = 0
+offset_right = 327
+offset_bottom = 180
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel2")
+
+[node name="Avatar" type="TextureRect" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 13
+offset_top = 11
+offset_right = 82
+offset_bottom = 61
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = SubResource("Orange")
+
+[node name="Nickname" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 95
+offset_top = 10
+offset_right = 275
+offset_bottom = 59
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1.0000, 0.7137, 0.4000, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Orange"
+
+[node name="Rule" type="ColorRect" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 16
+offset_top = 71
+offset_right = 275
+offset_bottom = 72
+mouse_filter = 2
+color = Color(0.4431, 0.5882, 0.5804, 0.5333)
+
+[node name="Gem" type="TextureRect" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 14
+offset_top = 78
+offset_right = 48
+offset_bottom = 112
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("gem")
+
+[node name="Count" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 61
+offset_top = 77
+offset_right = 88
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000, 0.9569, 0.8588, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "0"
+
+[node name="Unit" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 80
+offset_top = 77
+offset_right = 232
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000, 0.9569, 0.8588, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "pearls"
+
+[node name="Badge" type="TextureRect" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 17
+offset_top = 115
+offset_right = 45
+offset_bottom = 143
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("key")
+
+[node name="Role" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 61
+offset_top = 110
+offset_right = 283
+offset_bottom = 145
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.8745, 0.9373, 0.8745, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Unlocked the gate"
+
+[node name="Power" type="Control" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 20
+offset_top = 146
+offset_right = 43
+offset_bottom = 169
+mouse_filter = 2
+
+[node name="Skill" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 61
+offset_top = 141
+offset_right = 221
+offset_bottom = 173
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
 theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(1,0.68,0.50,1)
-text = "TEAM TIME   00:00"
+theme_override_colors/font_color = Color(0.6745, 0.8314, 0.8314, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Speed Boost"
+
+[node name="Status" type="Label" parent="Center/Card/Summary/Crew/P1"]
+offset_left = 219
+offset_top = 142
+offset_right = 266
+offset_bottom = 172
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1.0000, 0.7137, 0.4000, 1.0000)
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "x0"
+
+[node name="P2" type="Panel" parent="Center/Card/Summary/Crew"]
+offset_left = 340
+offset_top = 0
+offset_right = 631
+offset_bottom = 180
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel4")
+
+[node name="Avatar" type="TextureRect" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 13
+offset_top = 11
+offset_right = 82
+offset_bottom = 61
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = SubResource("Blue")
+
+[node name="Nickname" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 95
+offset_top = 10
+offset_right = 275
+offset_bottom = 59
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.5412, 0.8510, 1.0000, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Blue"
+
+[node name="Rule" type="ColorRect" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 16
+offset_top = 71
+offset_right = 275
+offset_bottom = 72
+mouse_filter = 2
+color = Color(0.4431, 0.5882, 0.5804, 0.5333)
+
+[node name="Gem" type="TextureRect" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 14
+offset_top = 78
+offset_right = 48
+offset_bottom = 112
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("gem")
+
+[node name="Count" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 61
+offset_top = 77
+offset_right = 88
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000, 0.9569, 0.8588, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "0"
+
+[node name="Unit" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 80
+offset_top = 77
+offset_right = 232
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0000, 0.9569, 0.8588, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "pearls"
+
+[node name="Badge" type="TextureRect" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 17
+offset_top = 115
+offset_right = 45
+offset_bottom = 143
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("pad")
+
+[node name="Role" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 61
+offset_top = 110
+offset_right = 283
+offset_bottom = 145
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.8745, 0.9373, 0.8745, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Held the switch"
+
+[node name="Power" type="Control" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 20
+offset_top = 146
+offset_right = 43
+offset_bottom = 169
 mouse_filter = 2
 
-
-[node name="Gap" type="Control" parent="Center/Card/Summary"]
-custom_minimum_size = Vector2(0,1)
+[node name="Skill" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 61
+offset_top = 141
+offset_right = 221
+offset_bottom = 173
 mouse_filter = 2
+theme_override_fonts/font = ExtResource("sub")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.6745, 0.8314, 0.8314, 1.0000)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "Pearl Radar"
+
+[node name="Status" type="Label" parent="Center/Card/Summary/Crew/P2"]
+offset_left = 219
+offset_top = 142
+offset_right = 266
+offset_bottom = 172
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.5412, 0.8510, 1.0000, 1.0000)
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+text = "x0"
 
 [node name="Again" type="Button" parent="Center/Card/Summary"]
-text = "Retry stage"
-custom_minimum_size = Vector2(0,45)
-mouse_default_cursor_shape = 2
+offset_left = 94
+offset_top = 488
+offset_right = 328
+offset_bottom = 534
 theme_type_variation = &"PlayButton"
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+text = "Try again"
 
 [node name="Lobby" type="Button" parent="Center/Card/Summary"]
-text = "Back to lobby"
-custom_minimum_size = Vector2(0,41)
+offset_left = 344
+offset_top = 488
+offset_right = 574
+offset_bottom = 534
+theme_override_font_sizes/font_size = 19
 mouse_default_cursor_shape = 2
+text = "Back to lobby"
