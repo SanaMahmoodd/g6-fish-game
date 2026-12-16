@@ -170,6 +170,7 @@ func show_lobby() -> void:
 	_button(FORM + "EnterRoom").hide()
 
 	var local_button := Button.new()
+	local_button.name = "PlayLocally"
 	local_button.text = "Play locally"
 	screen.get_node(COLUMN + "Card/Form").add_child(local_button)
 
@@ -324,6 +325,9 @@ func start_stage(stage_id: int) -> void:
 	view.add_child(next_level)
 	_replace(view)
 	level = next_level
+
+	if NetworkManager.is_online_game():
+		_add_network_status()
 
 	pause_menu = Pause.instantiate()
 	screen.add_child(pause_menu)
@@ -488,3 +492,29 @@ func _on_guest_left() -> void:
 func _on_session_ended(message: String) -> void:
 	show_lobby()
 	_label(COLUMN + "Intro").text = message
+
+
+# Online only: small text under the clock with the controls and the live ping.
+func _add_network_status() -> void:
+	var status := Label.new()
+	status.position = Vector2(886, 600)
+	status.size = Vector2(226, 36)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 15)
+	status.add_theme_color_override("font_color", Color("#aed6c8"))
+	status.text_direction = Control.TEXT_DIRECTION_LTR
+	status.text = "WASD to swim"
+	screen.add_child(status)
+
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(_update_ping.bind(status))
+	status.add_child(timer)
+
+
+func _update_ping(status: Label) -> void:
+	var ping := NetworkManager.get_ping()
+	if ping >= 0:
+		status.text = "WASD to swim  ·  Ping: %d ms" % ping

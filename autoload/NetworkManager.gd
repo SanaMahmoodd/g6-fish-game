@@ -31,6 +31,7 @@ func _ready():
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	GameManager.player_respawned.connect(_on_player_respawned)
 
 
 func host_game() -> Error:
@@ -236,6 +237,10 @@ func request_network_move(direction: Vector2i) -> void:
 
 var snapshot_timer: float = 0.0
 
+# These two numbers let the guest ignore late snapshots.
+var _stage_round := 0      # goes up every time the host opens a stage
+var _snapshot_number := 0  # goes up with every snapshot
+
 
 func _process(delta: float) -> void:
 	if not is_online_game():
@@ -251,15 +256,26 @@ func _process(delta: float) -> void:
 
 	if snapshot_timer >= 0.05:
 		snapshot_timer = 0.0
-		receive_game_snapshot.rpc(GameManager.snapshot())
+		_snapshot_number += 1
+		receive_game_snapshot.rpc(_stage_round, _snapshot_number, GameManager.snapshot())
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func receive_game_snapshot(data: Dictionary) -> void:
+func receive_game_snapshot(stage_round: int, number: int, data: Dictionary) -> void:
+	_apply_newer_snapshot(stage_round, number, data)
+
+
+# Guest only: skips snapshots from an old attempt or that arrive out of order.
+func _apply_newer_snapshot(stage_round: int, number: int, data: Dictionary) -> void:
 	if multiplayer.is_server():
 		return
 
+	if stage_round != _stage_round or number <= _snapshot_number:
+		return
+
+	_snapshot_number = number
 	GameManager.apply_network_snapshot(data)
+
 
 func select_online_stage(stage_id: int) -> void:
 	if not is_online_game():
@@ -268,12 +284,15 @@ func select_online_stage(stage_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 
-	load_online_stage.rpc(stage_id)
+	load_online_stage.rpc(stage_id, _stage_round + 1)
 
 
 @rpc("authority", "call_local", "reliable")
-func load_online_stage(stage_id: int) -> void:
+func load_online_stage(stage_id: int, stage_round: int) -> void:
+	_stage_round = stage_round
+	_snapshot_number = 0
 	get_tree().current_scene.start_stage(stage_id)
+
 
 func send_interact(player_id: int) -> void:
 	if not is_online_game():
@@ -308,15 +327,46 @@ func send_final_snapshot() -> void:
 	if not multiplayer.is_server():
 		return
 
-	receive_final_snapshot.rpc(GameManager.snapshot())
+	_snapshot_number += 1
+	receive_final_snapshot.rpc(_stage_round, _snapshot_number, GameManager.snapshot())
 
 
 @rpc("authority", "call_remote", "reliable")
-func receive_final_snapshot(data: Dictionary) -> void:
-	if multiplayer.is_server():
+func receive_final_snapshot(stage_round: int, number: int, data: Dictionary) -> void:
+	_apply_newer_snapshot(stage_round, number, data)
+
+
+# Host only: tell the guest the shark caught a fish, so both see the message.
+func _on_player_respawned(player_id: int) -> void:
+	if is_online_game() and multiplayer.is_server():
+		receive_respawn.rpc(player_id, GameManager.remaining)
+
+
+@rpc("authority", "call_remote", "reliable")
+func receive_respawn(player_id: int, time_left: float) -> void:
+	if not GameManager.is_running():
 		return
 
-	GameManager.apply_network_snapshot(data)
+	GameManager.remaining = time_left
+	GameManager.player_respawned.emit(player_id)
+
+
+# Round-trip time to the other player in milliseconds, or -1 if unknown.
+func get_ping() -> int:
+	if not is_online_game():
+		return -1
+
+	var peers := multiplayer.get_peers()
+	if peers.is_empty():
+		return -1
+
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var link := enet.get_peer(peers[0])
+	if link == null:
+		return -1
+
+	return int(link.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+
 
 func send_pause() -> void:
 	if not is_online_game():

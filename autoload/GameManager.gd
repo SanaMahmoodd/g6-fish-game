@@ -141,11 +141,24 @@ func exit_active() -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if NetworkManager.is_online_game():
-		if not multiplayer.is_server():
-			return
+	if NetworkManager.is_online_game() and not multiplayer.is_server():
+		_advance_guest_view(delta)
+		return
 
 	advance(delta)
+
+
+# Guest only: keeps fish and shark moving smoothly until the next snapshot.
+# The host still decides every real position.
+func _advance_guest_view(delta: float) -> void:
+	if not is_running():
+		return
+
+	for player_id: int in _moves:
+		_moves[player_id].elapsed += delta
+
+	if shark:
+		shark.advance(delta)
 
 
 func advance(delta: float) -> void:
@@ -300,16 +313,25 @@ func apply_network_snapshot(data: Dictionary) -> void:
 			record["cell"][1]
 		)
 
+		var previous_target := Constants.NO_CELL
+		if _moves.has(player_id):
+			previous_target = _moves[player_id].target
+
 		Grid.players[player_id] = cell
 
 		if record.has("target"):
+			var target := Vector2i(
+				record["target"][0],
+				record["target"][1]
+			)
 			_moves[player_id] = {
-				"target": Vector2i(
-					record["target"][0],
-					record["target"][1]
-				),
+				"target": target,
 				"elapsed": float(record["move_elapsed"])
 			}
+
+			# A new move started, so turn the fish to face it.
+			if target != previous_target:
+				player_move_started.emit(player_id, target - cell)
 		else:
 			_moves.erase(player_id)
 
@@ -362,6 +384,8 @@ func apply_network_snapshot(data: Dictionary) -> void:
 			shark_data["heading"][0],
 			shark_data["heading"][1]
 		)
+		shark.target = int(shark_data["target"])
+		shark.direction = int(shark_data["direction"])
 
 	var next_exit: Array[int] = []
 
