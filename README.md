@@ -4,7 +4,7 @@ A multiplayer fish game developed by Group 6 using Godot 4.7.
 
 Two players guide an orange fish and a blue fish through four underwater stages. The goal in each stage is to collect five pearls for the team and bring both fish to the exit before the shared 90-second timer runs out.
 
-**Current build.** All four stages are playable on `main` with two players sharing one keyboard. The UI prototype also shows how players will host and join a room. Connecting two devices through a room code is planned for the multiplayer role.
+**Current build.** All four stages are playable by two players, either sharing one keyboard or online from two devices on the same network. Online players connect with a room code.
 
 ## Team roles
 
@@ -12,7 +12,7 @@ Two players guide an orange fish and a blue fish through four underwater stages.
 | --- | --- | --- |
 | UI/UX | Design the player journey and make the team’s goal, progress, and next action clear on every screen. | Interface prototype completed. |
 | GDScript | Implement fish movement, collisions, pearl collection, switches, gates, the timer, and stage outcomes. | Hala integrated all four stages into the local two-player game on `main`. |
-| Multiplayer | Connect hosts and guests through room codes and keep both players’ positions, ready states, pearls, timer, and results in sync. | — |
+| Multiplayer | Connect hosts and guests through room codes and keep both players’ positions, ready states, pearls, timer, and results in sync. | Tariq added online play with room codes on `role-multiplayer`. |
 | AI | Integrate a local LLM-powered chatbot and dynamic gameplay companion. | Ocean Guide implemented and tested by Osaid on `role-ai-interation`. |
 
 ## UI/UX implementation
@@ -63,6 +63,44 @@ Hala connected the existing stage scenes to the game rules on `role-gd`. The tea
 2. Choose **Play**, then **Play locally**. Select **Ready**, press **Start Game**, and open **Sunlit Shoals**.
 3. Hold **D** to swim right with the orange fish, then hold **Right Arrow** to move the blue fish. Swim over a pearl and watch the shared counter change from **0/5** to **1/5**.
 
+
+## Multiplayer implementation
+
+Tariq built the online mode on `role-multiplayer` using Godot's multiplayer API and ENet. The host runs the game and the guest sends input requests, which keeps both screens in sync. The original local mode still works.
+
+| Feature | How it works |
+| --- | --- |
+| Room codes | The host gets a new eight-character code for every room. It holds the host's local network address, scrambled with a random key, plus a check value that catches most typos. The guest can also enter the IP address directly. |
+| Lobby | Both players see each other's names and Ready states. **Start Game** unlocks when both are ready. The host chooses the stage and the guest's screen follows. |
+| Player ownership | The host steers the orange fish and the guest steers the blue fish. Both use **WASD** on their own keyboard. |
+| Host-authoritative gameplay | The guest sends movement, gate, and pause requests through RPCs. The host checks each request and runs the only real simulation. |
+| State synchronization | The host sends a snapshot of the game 20 times per second. It covers both fish, pearls, the timer, the key, the pressure plate, gates, the shark, and the exit. Pause and results use reliable messages. |
+| Late data protection | Every snapshot has a stage round and a number. The guest ignores snapshots that are out of order or belong to an earlier attempt. |
+| Smooth guest view | The guest animates the fish and shark between snapshots, then corrects them when the next one arrives. |
+| Disconnects | If the guest leaves, the host returns to the lobby and keeps the same room open. If the host leaves, the guest returns to the lobby with a message. |
+| Live ping | The connection delay appears under the team clock during online play. |
+
+### Play online
+
+1. Connect both devices to the same Wi-Fi or hotspot and open the same version of the project in Godot 4.7.
+2. On the first device, choose **Play**, then **Host Game**, and share the room code. Allow Godot through the firewall if Windows asks.
+3. On the second device, choose **Play**, enter the code, and select **Join Game**.
+4. Both players select **Ready**. The host presses **Start Game** and chooses a stage.
+
+To test on one device, open **Debug > Customize Run Instances**, enable multiple instances, and set the count to 2. In the **Game** tab, turn off **Embed Game on Next Play** so each window receives its own keyboard input.
+
+### Multiplayer files
+
+| File | Responsibility |
+| --- | --- |
+| `autoload/NetworkManager.gd` | Connections, room codes, player list, Ready states, RPCs, snapshots, disconnects, and ping. |
+| `autoload/GameManager.gd` | Creates the snapshot on the host and applies it on the guest. |
+| `gameplay/LocalInputController.gd` | Sends each player's input to the fish they own. |
+| `gameplay/Game.gd` | Lobby, stage menus, and messages for online play. |
+
+### Current limits
+
+Online play supports two players on the same local network and uses UDP port 7000. Playing over the internet would need an online server.
 
 ## AI Integration
 

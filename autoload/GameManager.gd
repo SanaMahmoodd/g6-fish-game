@@ -141,7 +141,24 @@ func exit_active() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if NetworkManager.is_online_game() and not multiplayer.is_server():
+		_advance_guest_view(delta)
+		return
+
 	advance(delta)
+
+
+# Guest only: keeps fish and shark moving smoothly until the next snapshot.
+# The host still decides every real position.
+func _advance_guest_view(delta: float) -> void:
+	if not is_running():
+		return
+
+	for player_id: int in _moves:
+		_moves[player_id].elapsed += delta
+
+	if shark:
+		shark.advance(delta)
 
 
 func advance(delta: float) -> void:
@@ -231,13 +248,19 @@ func _refresh_occupancy() -> void:
 		game_state_changed.emit(state)
 
 
+
 func _finish(won: bool) -> void:
 	state = State.STAGE_CLEAR if won else State.GAME_OVER
+
+	NetworkManager.send_final_snapshot()
+
 	game_state_changed.emit(state)
+
 	if won:
 		stage_completed.emit(current_stage, duration - remaining)
 	else:
 		game_over.emit(current_stage)
+
 
 
 func _emit_clock() -> void:
@@ -274,3 +297,123 @@ func snapshot() -> Dictionary:
 		"remaining": remaining, "players": players, "collected": collected.duplicate(),
 		"key_holder": key_holder, "plate_holder": plate_holder, "gates": gates,
 		"exit_active": exit_active(), "at_exit": at_exit.duplicate(), "shark": enemy}
+
+func apply_network_snapshot(data: Dictionary) -> void:
+	if int(data["stage"]) != current_stage:
+		return
+
+	remaining = float(data["remaining"])
+
+	for id in data["players"]:
+		var player_id := int(id)
+		var record: Dictionary = data["players"][id]
+
+		var cell := Vector2i(
+			record["cell"][0],
+			record["cell"][1]
+		)
+
+		var previous_target := Constants.NO_CELL
+		if _moves.has(player_id):
+			previous_target = _moves[player_id].target
+
+		Grid.players[player_id] = cell
+
+		if record.has("target"):
+			var target := Vector2i(
+				record["target"][0],
+				record["target"][1]
+			)
+			_moves[player_id] = {
+				"target": target,
+				"elapsed": float(record["move_elapsed"])
+			}
+
+			# A new move started, so turn the fish to face it.
+			if target != previous_target:
+				player_move_started.emit(player_id, target - cell)
+		else:
+			_moves.erase(player_id)
+
+	for pearl_id in data["collected"]:
+		if not collected.has(pearl_id):
+			collected.append(pearl_id)
+			Grid.pearls.erase(pearl_id)
+			pearl_collected.emit(pearl_id, 0)
+			pearl_count_changed.emit(collected.size())
+
+	var new_key_holder := int(data["key_holder"])
+
+	if new_key_holder != key_holder:
+		key_holder = new_key_holder
+
+		if key_holder != 0:
+			Grid.key = Constants.NO_CELL
+			key_collected.emit(key_holder)
+
+	var new_plate_holder := int(data["plate_holder"])
+
+	if new_plate_holder != plate_holder:
+		plate_holder = new_plate_holder
+		pressure_plate_activated.emit(plate_holder)
+
+	for gate in data["gates"]:
+		var cell := Vector2i(gate["cell"][0], gate["cell"][1])
+
+		if Grid.gate_cells.has(cell):
+			if Grid.gate_cells[cell] != gate["open"]:
+				Grid.gate_cells[cell] = gate["open"]
+
+				if gate["open"]:
+					gate_opened.emit()
+
+	if shark and not data["shark"].is_empty():
+		var shark_data: Dictionary = data["shark"]
+
+		shark.position = Vector2(
+			shark_data["position"][0],
+			shark_data["position"][1]
+		)
+
+		Grid.enemy = Vector2i(
+			shark_data["cell"][0],
+			shark_data["cell"][1]
+		)
+
+		shark.heading = Vector2(
+			shark_data["heading"][0],
+			shark_data["heading"][1]
+		)
+		shark.target = int(shark_data["target"])
+		shark.direction = int(shark_data["direction"])
+
+	var next_exit: Array[int] = []
+
+	for id in data["at_exit"]:
+		next_exit.append(int(id))
+
+	if next_exit != at_exit:
+		var old_exit := at_exit.duplicate()
+		at_exit = next_exit
+
+		for player_id in at_exit:
+			if not old_exit.has(player_id):
+				player_reached_exit.emit(player_id)
+
+		exit_progress_changed.emit(at_exit.size())
+
+	var new_state := int(data["state"])
+
+	if new_state != state:
+		state = new_state as State
+		game_state_changed.emit(state)
+
+		if state == State.STAGE_CLEAR:
+			stage_completed.emit(
+				current_stage, duration - remaining
+			)
+
+		elif state == State.GAME_OVER:
+			game_over.emit(current_stage)
+
+	_emit_clock()

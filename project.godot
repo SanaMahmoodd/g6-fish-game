@@ -23,6 +23,7 @@ AIService="*res://autoload/AIService.gd"
 AiLiveTest="uid://cthl36vf0xfua"
 OceanEvents="*uid://cp6q4fcyrb4ex"
 OceanGuideUi="*uid://bt1na6o11slhi"
+NetworkManager="*uid://ip6h81jetw2"
 
 [display]
 

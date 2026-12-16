@@ -29,6 +29,11 @@ func _ready() -> void:
 	save.load_from_disk()
 	_apply_audio()
 	GameManager.game_state_changed.connect(_state_changed)
+	NetworkManager.players_updated.connect(_update_network_players)
+	NetworkManager.guest_left.connect(_on_guest_left)
+	NetworkManager.session_ended.connect(_on_session_ended)
+	multiplayer.peer_connected.connect(_network_player_connected)
+	multiplayer.connected_to_server.connect(_network_player_connected.bind(1))
 	GameManager.pearl_collected.connect(_on_pearl)
 	GameManager.gate_opened.connect(_on_gate)
 	GameManager.player_respawned.connect(_on_respawn)
@@ -136,26 +141,116 @@ func _apply_audio() -> void:
 		($Sound.get_node(cue) as AudioStreamPlayer).volume_linear = save.volume("effects", 65.0) / 100.0
 
 
+
 func show_lobby() -> void:
 	GameManager.navigate(GameManager.State.LOBBY)
 	_replace(Lobby.instantiate())
-	_label(COLUMN + "Eyebrow/Mode").text = "LOCAL CO-OP"
-	_label(COLUMN + "Intro").text = "Two divers share one keyboard."
+	_label(COLUMN + "Eyebrow/Mode").text = "MULTIPLAYER"
+	_label(COLUMN + "Intro").text = "Host or join a game."
+
 	var host := _button(FORM + "Choose/Host")
 	var join := _button(FORM + "Choose/Join")
 	var leave := _button(FOOTER + "LeaveRoom")
+
 	for button in [host, join, leave, _button(FORM + "EnterRoom")]:
 		_remove_preview_connections(button)
-	host.text = "Play locally"
-	join.disabled = true
-	join.tooltip_text = "Online rooms are unavailable in this local build."
-	_bind(host, _show_waiting_room)
-	_bind(leave, _leave_waiting_room)
+
+	host.text = "Host Game"
+	join.text = "Join Game"
+	join.disabled = false
+
+	(screen.get_node(FORM + "CodeBlock") as Control).show()
+	_label(FORM + "CodeBlock/CodeLabel").text = "Room code"
+
+	var address := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	address.max_length = 0
+	address.text = ""
+	address.placeholder_text = "Enter the host's code to join"
+
+	_button(FORM + "EnterRoom").hide()
+
+	var local_button := Button.new()
+	local_button.name = "PlayLocally"
+	local_button.text = "Play locally"
+	screen.get_node(COLUMN + "Card/Form").add_child(local_button)
+
+	_bind(local_button, _show_waiting_room)
+	_bind(host, _host_online_game)
+	_bind(join, _join_online_game)
+	_bind(leave, _leave_network_lobby)
 	_bind(_button(FOOTER + "Back"), show_main_menu)
-	_bind(_button(ROOM + "StartGame"), show_stage_selection)
+	_bind(_button(ROOM + "StartGame"), _start_multiplayer)
+
 	_button(ROOM + "Ready").toggled.connect(_set_ready)
 	_wire_clicks(screen)
 	host.grab_focus()
+
+
+func _host_online_game() -> void:
+	var nickname := screen.get_node(FORM + "Nickname") as LineEdit
+	NetworkManager.player_name = nickname.text.strip_edges()
+	if NetworkManager.player_name.is_empty():
+		NetworkManager.player_name = "Host"
+
+	var error := NetworkManager.host_game()
+
+	if error == OK:
+		_lock_network_lobby()
+		_show_room_code("Send this code to your partner.")
+	else:
+		_label(COLUMN + "Intro").text = "Hosting failed: %s" % error
+
+
+func _join_online_game() -> void:
+	var nickname := screen.get_node(FORM + "Nickname") as LineEdit
+	NetworkManager.player_name = nickname.text.strip_edges()
+	if NetworkManager.player_name.is_empty():
+		NetworkManager.player_name = "Guest"
+
+	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	var address := NetworkManager.read_room_code(field.text)
+	if address.is_empty():
+		_label(COLUMN + "Intro").text = "That room code is not valid. Check it and try again."
+		return
+
+	var error := NetworkManager.join_game(address, field.text)
+
+	if error == OK:
+		_label(COLUMN + "Intro").text = "Connecting to host..."
+		_lock_network_lobby()
+	else:
+		_label(COLUMN + "Intro").text = "Connection failed: %s" % error
+
+
+
+func _lock_network_lobby() -> void:
+	_button(FORM + "Choose/Host").disabled = true
+	_button(FORM + "Choose/Join").disabled = true
+	_button(FOOTER + "Back").hide()
+	_button(FOOTER + "LeaveRoom").show()
+
+	for child in screen.get_node(COLUMN + "Card/Form").get_children():
+		if child is Button:
+			child.disabled = true
+
+
+# Host only: show the code, or the IP address if no code could be made.
+func _show_room_code(message: String) -> void:
+	var address := NetworkManager.lan_address
+	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
+	field.add_theme_stylebox_override("read_only", field.get_theme_stylebox("normal"))
+	field.add_theme_color_override("font_uneditable_color", Color("#ffc38d"))
+	field.editable = false
+	field.text = address if NetworkManager.room_code.is_empty() else NetworkManager.room_code
+	_label(FORM + "CodeBlock/CodeLabel").text = "Your room code (IP %s)" % address
+	_label(COLUMN + "Intro").text = message
+
+
+func _leave_network_lobby() -> void:
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		NetworkManager.leave_game()
+	show_lobby()
+
 
 
 func _show_waiting_room() -> void:
@@ -190,23 +285,36 @@ func _leave_waiting_room() -> void:
 
 
 func _set_ready(ready: bool) -> void:
-	_button(ROOM + "StartGame").disabled = not ready
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		NetworkManager.set_player_ready(ready)
+	else:
+		_button(ROOM + "StartGame").disabled = not ready
 
 
 func show_stage_selection() -> void:
 	GameManager.navigate(GameManager.State.STAGE_SELECTION)
 	_replace(Selector.instantiate())
-	_label("Section").text = "LOCAL CO-OP   /   TWO DIVERS"
-	_bind(_button("Back"), show_lobby)
+
+	if _is_guest():
+		_label("Section").text = "ONLINE CO-OP   /   HOST IS CHOOSING"
+	elif NetworkManager.is_online_game():
+		_label("Section").text = "ONLINE CO-OP   /   YOU CHOOSE"
+	else:
+		_label("Section").text = "LOCAL CO-OP   /   TWO DIVERS"
+
+	_bind(_button("Back"), _leave_network_lobby)
 	for stage_id in range(1, Level.STAGES.size() + 1):
 		var card := "Card%d/" % stage_id
 		var button := _button(card + "Open")
 		var best := save.best_time(stage_id)
 		if best >= 0.0:
 			button.tooltip_text = "Best clear: %.2f seconds" % best
-		_bind(button, start_stage.bind(stage_id))
+		button.disabled = _is_guest()
+		_bind(button, select_stage.bind(stage_id))
 	_wire_clicks(screen)
-	_button("Card1/Open").grab_focus()
+
+	if not _is_guest():
+		_button("Card1/Open").grab_focus()
 
 
 func start_stage(stage_id: int) -> void:
@@ -218,21 +326,27 @@ func start_stage(stage_id: int) -> void:
 	_replace(view)
 	level = next_level
 
+	if NetworkManager.is_online_game():
+		_add_network_status()
+
 	pause_menu = Pause.instantiate()
 	screen.add_child(pause_menu)
 	pause_menu.hide()
 	var resume := pause_menu.get_node(PAUSE_ACTIONS + "Continue") as Button
 	var leave := pause_menu.get_node(PAUSE_ACTIONS + "Leave") as Button
-	_bind(resume, GameManager.toggle_pause)
-	_bind(leave, show_lobby)
+	_bind(resume, NetworkManager.send_pause)
+	_bind(leave, _leave_network_lobby)
 	var restart := resume.duplicate(0) as Button
 	restart.name = "Restart"
 	restart.text = "Restart stage"
 	leave.get_parent().add_child(restart)
 	leave.get_parent().move_child(restart, leave.get_index())
-	_bind(restart, start_stage.bind(stage_id))
-	_bind(_button("Pause"), GameManager.toggle_pause)
-	_bind(_button("Stages"), show_stage_selection)
+	_bind(restart, select_stage.bind(stage_id))
+	_bind(_button("Pause"), NetworkManager.send_pause)
+	_bind(_button("Stages"), _open_stage_selection)
+	if _is_guest():
+		_button("Stages").hide()
+		restart.hide()
 	_wire_clicks(screen)
 	level.start(stage_id)
 	_sound("Stage")
@@ -286,9 +400,121 @@ func _show_result(won: bool, completed_attempt: int) -> void:
 		var pearl := screen.get_node(SUMMARY + "Pearls/Pearl%d" % pearl_i) as TextureRect
 		pearl.modulate.a = 1.0 if pearl_i <= GameManager.collected.size() else 0.24
 	if won:
-		_bind(_button(SUMMARY + "Again"), show_stage_selection)
+		_bind(_button(SUMMARY + "Again"), _open_stage_selection)
 	else:
-		_bind(_button(SUMMARY + "Again"), start_stage.bind(GameManager.current_stage))
-	_bind(_button(SUMMARY + "Lobby"), show_lobby)
+		_bind(_button(SUMMARY + "Again"), select_stage.bind(GameManager.current_stage))
+	_bind(_button(SUMMARY + "Lobby"), _leave_network_lobby)
 	_wire_clicks(screen)
-	_button(SUMMARY + "Again").grab_focus()
+	var again := _button(SUMMARY + "Again") as Button
+	if _is_guest():
+		again.text = "Waiting for host"
+		again.disabled = true
+	else:
+		again.grab_focus()
+
+
+func _network_player_connected(_id: int) -> void:
+	print("Lobby connection detected!")
+	if screen.has_node(COLUMN + "Intro"):
+		_label(COLUMN + "Intro").text = "Connected! Both players are in the room."
+
+
+
+func _update_network_players() -> void:
+	if not is_instance_valid(screen):
+		return
+
+	if not screen.has_node(ROOM + "ListScroll/Roster"):
+		return
+
+	if NetworkManager.players.size() != 2:
+		return
+
+	screen.get_node(FORM.trim_suffix("/")).hide()
+	screen.get_node(ROOM.trim_suffix("/")).show()
+
+	_label(COLUMN + "Title").text = "Waiting room"
+	_label(COLUMN + "Intro").text = "Both players connected!"
+	_label(ROOM + "Invite/CodeColumn/InviteCode").text = (
+		"LAN" if NetworkManager.room_code.is_empty() else NetworkManager.room_code)
+
+	var roster = screen.get_node(ROOM + "ListScroll/Roster")
+
+	for child in roster.get_children():
+		roster.remove_child(child)
+		child.queue_free()
+
+	for id in NetworkManager.players:
+		var player_label := Label.new()
+		var role = "Host" if id == 1 else "Guest"
+		var status = "Ready" if NetworkManager.ready_players.get(id, false) else "Not ready"
+
+		player_label.text = str(NetworkManager.players[id]) + " - " + role + " - " + status
+
+		roster.add_child(player_label)
+
+	_button(ROOM + "StartGame").visible = multiplayer.is_server()
+	_button(ROOM + "StartGame").disabled = not NetworkManager.all_players_ready()
+	_button(ROOM + "Ready").show()
+func _start_multiplayer() -> void:
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		NetworkManager.start_online_game()
+	else:
+		show_stage_selection()
+
+func select_stage(stage_id: int) -> void:
+	if NetworkManager.is_online_game():
+		if multiplayer.is_server():
+			NetworkManager.select_online_stage(stage_id)
+	else:
+		start_stage(stage_id)
+
+
+func _is_guest() -> bool:
+	return NetworkManager.is_online_game() and not multiplayer.is_server()
+
+
+func _open_stage_selection() -> void:
+	if not NetworkManager.is_online_game():
+		show_stage_selection()
+	elif multiplayer.is_server():
+		NetworkManager.open_stage_selection.rpc()
+
+
+# Host only: the guest left, so go back to the lobby and keep hosting.
+func _on_guest_left() -> void:
+	show_lobby()
+	_lock_network_lobby()
+	_show_room_code("Your partner left. Waiting for a new guest...")
+
+
+# Guest only: the host left or could not be reached.
+func _on_session_ended(message: String) -> void:
+	show_lobby()
+	_label(COLUMN + "Intro").text = message
+
+
+# Online only: small text under the clock with the controls and the live ping.
+func _add_network_status() -> void:
+	var status := Label.new()
+	status.position = Vector2(886, 600)
+	status.size = Vector2(226, 36)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 15)
+	status.add_theme_color_override("font_color", Color("#aed6c8"))
+	status.text_direction = Control.TEXT_DIRECTION_LTR
+	status.text = "WASD to swim"
+	screen.add_child(status)
+
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.autostart = true
+	timer.timeout.connect(_update_ping.bind(status))
+	status.add_child(timer)
+
+
+func _update_ping(status: Label) -> void:
+	var ping := NetworkManager.get_ping()
+	if ping >= 0:
+		status.text = "WASD to swim  ·  Ping: %d ms" % ping

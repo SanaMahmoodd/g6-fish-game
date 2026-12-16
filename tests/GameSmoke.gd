@@ -61,7 +61,7 @@ func _run() -> void:
 	_press("ExitConfirmation/Center/Card/Content/Actions/Stay")
 	_press("Home/Play")
 	_check(GameManager.state == GameManager.State.LOBBY, "lobby navigation")
-	_press("Stage/Column/Card/Form/Choose/Host")
+	_press("Stage/Column/Card/Form/PlayLocally")
 	_check(GameManager.state == GameManager.State.WAITING_ROOM, "local waiting room opens")
 	var room := "Stage/Column/Card/Room/"
 	var start := app.screen.get_node(room + "StartGame") as Button

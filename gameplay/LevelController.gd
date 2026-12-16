@@ -129,7 +129,13 @@ func _load_markers() -> void:
 func _process(_delta: float) -> void:
 	if _shark and GameManager.shark and GameManager.current_stage == 4:
 		_shark.global_position = Grid.local_to_world(GameManager.shark.position)
-		(_shark.get_node("Water/Heading") as Node3D).rotation.z = GameManager.shark.heading.angle()
+		var heading := GameManager.shark.heading
+		var shark_view := _shark.get_node("Water/Heading") as Node3D
+		if heading.x < 0.0:
+			# Turn around instead of rolling over, so the shark stays upright.
+			shark_view.rotation = Vector3(0, PI, 0)
+		else:
+			shark_view.rotation = Vector3(0, 0, heading.angle())
 		var stroke := _shark.get_node("Water/Heading/Model/AnimationPlayer") as AnimationPlayer
 		stroke.speed_scale = 1.0 if GameManager.is_running() else 0.0
 
@@ -162,8 +168,11 @@ func _refresh_hud(_value: Variant = null) -> void:
 	_label("Info/Target").text = "Team pearls: %d/%d" % [count, Constants.PEARLS_REQUIRED]
 	_label("Info/Crew").text = "Crew at exit: %d/2" % crew
 	_label("SharedClock/Time").text = GameManager.time_text()
+	var my_id := NetworkManager.get_local_player_id()  # 0 in local mode
 	for player_id in Constants.PLAYER_IDS:
 		var control := "WASD" if player_id == 1 else "Arrows"
+		if my_id != 0:
+			control = "You" if player_id == my_id else "Partner"
 		var status := "At exit" if player_id in GameManager.at_exit else control
 		_label("Info/P%d" % player_id).text = "P%d · %s" % [player_id, status]
 	(stage.get_node("ExitBeacon") as Control).modulate.a = 1.0 if GameManager.exit_active() else 0.45
@@ -175,6 +184,10 @@ func _refresh_hud(_value: Variant = null) -> void:
 		(stage.get_node("PressurePad") as Control).modulate.a = 1.0 if GameManager.plate_holder != 0 else 0.65
 		if not gate_closed:
 			hint = "Gate open. Watch the shark in the crossing." if _shark else "Gate open for both divers."
+		elif my_id != 0 and GameManager.key_holder == my_id:
+			hint = "You have the key. When your partner is on the plate, press E at the gate."
+		elif my_id != 0 and GameManager.key_holder != 0:
+			hint = "Your partner has the key. Sit on the pressure plate until the gate opens."
 		elif GameManager.key_holder != 0:
 			hint = "P%d has the key. Partner: hold the plate. Key holder: press E at the gate." % GameManager.key_holder
 		else:
