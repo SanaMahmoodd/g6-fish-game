@@ -191,12 +191,19 @@ func start_online_game():
 	if not all_players_ready():
 		return
 
-	open_stage_selection.rpc()
+	send_stage_selection()
 
 
 @rpc("authority", "call_local", "reliable")
-func open_stage_selection():
-	get_tree().current_scene.show_stage_selection()
+func open_stage_selection(book: Dictionary) -> void:
+	get_tree().current_scene.show_stage_selection(book)
+
+
+func send_stage_selection() -> void:
+	if multiplayer.is_server():
+		open_stage_selection.rpc(get_tree().current_scene.save.campaign())
+
+
 func is_online_game() -> bool:
 	return multiplayer.multiplayer_peer is ENetMultiplayerPeer
 
@@ -209,6 +216,38 @@ func get_local_player_id() -> int:
 		return 1
 
 	return 2
+
+# Room peer IDs are random. Gameplay slots are always 1 (host) and 2 (guest).
+var local_names := {1: "Orange", 2: "Blue"}
+
+
+func diver_name(slot: int) -> String:
+	if is_online_game():
+		for peer_id in players:
+			if (peer_id == 1) == (slot == 1):
+				var nickname := str(players[peer_id]).strip_edges()
+				if not nickname.is_empty():
+					return nickname.left(20)
+		return "Host" if slot == 1 else "Guest"
+	return local_names[slot]
+
+
+func send_ability(slot: int) -> void:
+	if not is_online_game():
+		GameManager.request_ability(slot)
+	elif slot == get_local_player_id():
+		if multiplayer.is_server():
+			GameManager.request_ability(1)
+		else:
+			request_network_ability.rpc_id(1, _stage_round)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_network_ability(stage_round: int) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server() and stage_round == _stage_round and sender != 1 and players.has(sender):
+		GameManager.request_ability(2)
+
 
 func send_move(player_id: int, direction: Vector2i) -> void:
 	if not is_online_game():
@@ -281,6 +320,12 @@ func _apply_newer_snapshot(stage_round: int, number: int, data: Dictionary) -> v
 	GameManager.apply_network_snapshot(data)
 
 
+@rpc("authority", "call_local", "reliable")
+func show_briefing(stage_id: int) -> void:
+	if stage_id in [1, 2, 3, 4] and GameManager.state == GameManager.State.STAGE_SELECTION:
+		get_tree().current_scene.show_briefing(stage_id)
+
+
 func select_online_stage(stage_id: int) -> void:
 	if not is_online_game():
 		return
@@ -288,7 +333,8 @@ func select_online_stage(stage_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 
-	load_online_stage.rpc(stage_id, _stage_round + 1)
+	if get_tree().current_scene.save.can_enter(stage_id):
+		load_online_stage.rpc(stage_id, _stage_round + 1)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -340,15 +386,15 @@ func receive_final_snapshot(stage_round: int, number: int, data: Dictionary) -> 
 	_apply_newer_snapshot(stage_round, number, data)
 
 
-# Host only: tell the guest the shark caught a fish, so both see the message.
+# The host sends a bite event once, separately from regular movement snapshots.
 func _on_player_respawned(player_id: int) -> void:
 	if is_online_game() and multiplayer.is_server():
-		receive_respawn.rpc(player_id, GameManager.remaining)
+		receive_respawn.rpc(player_id, GameManager.remaining, _stage_round)
 
 
 @rpc("authority", "call_remote", "reliable")
-func receive_respawn(player_id: int, time_left: float) -> void:
-	if not GameManager.is_running():
+func receive_respawn(player_id: int, time_left: float, stage_round: int) -> void:
+	if stage_round != _stage_round or GameManager.current_stage != 4 or not GameManager.is_running():
 		return
 
 	GameManager.remaining = time_left

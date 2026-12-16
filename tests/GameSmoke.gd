@@ -39,6 +39,12 @@ func _run() -> void:
 	loaded.record_clear(1, 45.0)
 	loaded.load_from_disk()
 	_check(loaded.best_time(1) == 45.0, "a faster time replaces the saved best")
+	loaded.record_clear(3, 32.0, 2, 3)
+	loaded.load_from_disk()
+	_check(not loaded.can_enter(3) and not loaded.can_enter(4), "a later guest result cannot skip a stage")
+	loaded.record_clear(1, 54.0, 4, 1)
+	loaded.load_from_disk()
+	_check(loaded.campaign().scores[0].last == 54.0 and loaded.best_time(1) == 45.0, "last result and best stay distinct")
 	# Clear the unit fixture so each stage below must produce its own completion record.
 	_check(invalid.save(TEST_SAVE) == OK, "reset the isolated fixture before the full run")
 	app = Game.instantiate()
@@ -49,6 +55,9 @@ func _run() -> void:
 	local.set_physics_process(false)
 	_press("Home/HowTo")
 	_check(app.screen.name == "HowToPlay", "How to Play opens")
+	for stage in [3,4]:
+		_check(app.screen.get_node("Steps/Reefs/Stage%d/Route" % stage).text.contains("presses E"),
+			"gate interaction explained for stage %d" % stage)
 	_press("Steps/Crew/Menu")
 	_press("Home/Settings")
 	var volume := app.screen.get_node("Shade/Modal/SettingsPage/Music") as HSlider
@@ -70,8 +79,19 @@ func _run() -> void:
 	_check(not start.disabled, "Ready enables Start Game")
 	_press(room + "StartGame")
 	_check(GameManager.state == GameManager.State.STAGE_SELECTION, "stage selection opens")
+	_check(app.save.cleared_in_order == 0, "new campaign starts with one stage")
+	app.select_stage(4)
+	app._preview_stage(2)
+	_check(app.screen.has_node("Card1/Open") and not GameManager.is_running(), "direct locked launches rejected")
 	for stage_id in range(1, 5):
+		for candidate in range(1, 5):
+			var card := app.screen.get_node("Card%d" % candidate) as Panel
+			_check(card.get_node("Open").disabled == (candidate > stage_id), "only the next stage and replays are available")
+			_check(card.has_node("Lock") == (candidate > stage_id), "lock follows stage availability")
+			_check(card.has_node("Cleared") == (candidate < stage_id), "check appears for cleared stages")
 		_press("Card%d/Open" % stage_id)
+		_check(app.screen.name == "Briefing" and not GameManager.is_running(), "briefing precedes the live clock")
+		_press("Skip")
 		_check(GameManager.current_stage == stage_id and GameManager.is_running(),
 			"selector starts stage %d" % stage_id)
 		_check(Grid.bounds.size == Vector2i(20, 11), "stage %d map geometry" % stage_id)
@@ -80,19 +100,39 @@ func _run() -> void:
 		_check(Grid.is_walkable(Grid.exit), "stage %d exit at %s is walkable (type %s)" % [stage_id, Grid.exit, Grid.get_cell_type(Grid.exit)])
 		_check(Grid.world_to_grid(Grid.grid_to_world(Grid.exit)) == Grid.exit, "world/grid round-trip")
 		_check_tile_map(stage_id)
+		_check_views()
+		_check(GameManager.ability_left == {1: 0.0, 2: 0.0} and GameManager.pearl_owners.is_empty(), "new stage clears personal data")
+		_check_routes(stage_id)
+		for cell in GameManager.tide.vents:
+			_check(Grid.is_walkable(cell) and not Grid.pearls.values().has(cell), "vortex is on a clear water lane")
+		if stage_id == 2:
+			_check_currents()
+		if stage_id == 3:
+			_check_key_expiry()
 		if stage_id == 1:
 			_check_core_movement(local)
+			_check_abilities(local)
 			_check(_go(1, Grid.exit), "a fish can arrive before collecting pearls")
 			_check(GameManager.at_exit.is_empty(), "incomplete exit stays locked")
 		if stage_id >= 3:
 			_check_puzzle()
 		if stage_id == 4:
 			_check_shark()
+		if stage_id == 2:
+			_check(_go(1, Grid.pearls["Pearl3"]), "reach upper synchronized pearl")
+			_check(Grid.pearls.has("Pearl3") and Grid.pearls.has("Pearl4"), "one fish alone cannot score the pair")
+			_check(_go(1, Grid.pearls["Pearl4"]), "visit both linked pearls alone")
+			_check(Grid.pearls.has("Pearl3") and Grid.pearls.has("Pearl4"), "separate touches cannot collect them")
+			_check(_go(2, Grid.pearls["Pearl3"]), "hold two distinct pearls at the same time")
+			_check(GameManager.pearl_owners.get("Pearl3")==2 and GameManager.pearl_owners.get("Pearl4")==1, "pair credits both players")
 		var pearls := Grid.pearls.values()
 		for index in pearls.size():
 			var id := 1 + index % 2
 			_check(_go(id, pearls[index]), "stage %d player %d reaches pearl %d" % [stage_id, id, index + 1])
 		_check(GameManager.collected.size() == 5, "shared count has all five pearls")
+		_check(GameManager.personal_count(1) + GameManager.personal_count(2) == 5, "five unique personal credits")
+		for slot in [1, 2]:
+			_check(app.screen.get_node("Info/P%d/Count" % slot).text == str(GameManager.personal_count(slot)), "live personal count")
 		_check(Grid.pearls.is_empty(), "collected pearls absent from logical map")
 		_check(_go(1, Grid.exit), "first diver reaches beacon")
 		_check(GameManager.state == GameManager.State.WAITING_FOR_PARTNER, "stage waits for second diver")
@@ -100,11 +140,13 @@ func _run() -> void:
 		_press("Pause")
 		GameManager.advance(0.1)
 		_check(GameManager.remaining == time, "pausing at the exit freezes the clock")
+		_check(app.pause_menu.visible and app.pause_menu.get_index() > app.screen.get_node("TwinView").get_index(), "pause is above both maps")
 		_press("Center/Card/Actions/Continue", app.pause_menu)
 		_check(GameManager.state == GameManager.State.WAITING_FOR_PARTNER, "resume restores the waiting state")
 		GameManager.advance(0.1)
 		_check(GameManager.remaining < time, "timer continues while waiting")
-		_check((app.screen.get_node("Info/Routes") as Label).text == "Waiting for your partner.", "waiting message")
+		_check(app.screen.get_node("Info/Crew").text.ends_with("1 / 2"), "arrival updates the shared exit counter")
+		_check(app.screen.get_node("TwinView/P2/Exit").text == "1 / 2", "partner sees the exit count")
 		# Leaving the active beacon removes the diver from the exit count.
 		var next := Grid.get_neighbors(Grid.exit)[0]
 		_check(_go(1, next) and GameManager.at_exit.is_empty(), "leaving the exit clears occupancy")
@@ -116,13 +158,45 @@ func _run() -> void:
 			continue
 		await get_tree().process_frame
 		_check((app.screen.get_node(SUMMARY + "Stats/Score/Values/Value") as Label).text == "2 / 2", "result displays actual exit count")
+		for slot in [1, 2]:
+			_check(app.screen.get_node(SUMMARY + "Crew/P%d/Count" % slot).text == str(GameManager.personal_count(slot)), "results match owner count")
+		if stage_id >= 3:
+			var opener := GameManager.gate_opener
+			_check(opener in [1,2], "gate opener persists")
+			var badge := "Opened one gate" if stage_id == 3 else "Unlocked the gate"
+			var pad := "Opened one gate" if stage_id == 3 else "Held the switch"
+			_check(app.screen.get_node(SUMMARY + "Crew/P%d/Role" % opener).text == badge, "actual key holder credited")
+			_check(app.screen.get_node(SUMMARY + "Crew/P%d/Role" % (3-opener)).text == pad, "actual switch holder credited")
 		loaded.load_from_disk()
 		_check(loaded.best_time(stage_id) >= 0.0, "stage %d best time persisted" % stage_id)
+		var saved: Dictionary = loaded.campaign().scores[stage_id - 1]
+		_check(loaded.cleared_in_order == stage_id and loaded.can_enter(mini(stage_id+1,4)), "disk progress survives reload")
+		_check(saved.orange == GameManager.personal_count(1) and saved.blue == GameManager.personal_count(2), "saved split follows the two fish")
 		_press(SUMMARY + "Again")
+		_check(app.screen.has_node("Card%d/Latest" % stage_id), "visible saved result")
 		_check(GameManager.state == GameManager.State.STAGE_SELECTION, "result returns to selection")
 		_check_no_active_dive()
 
+	# Swap tasks and confirm that the result follows actions rather than fish color.
+	_press("Card3/Open")
+	_press("Skip")
+	_check(Grid.gate_cells.size() == 2 and not Grid.gate_cells.values().has(true), "both doors reset")
+	_check(_go(1, Grid.plate) and _go(2, Grid.key) and _go(2, Grid.active_gate + Vector2i.LEFT), "blue can hold the key")
+	_check(GameManager.can_unlock(2) and GameManager.gate_opener == 0, "no unlock before blue presses E")
+	_keypress()
+	_check(GameManager.gate_opener == 2 and Grid.gate_cells.values().count(false) == 1, "blue opens only the first gate")
+	_check(_go(2, Grid.plate) and _go(1, Grid.key) and _go(1, Grid.active_gate + Vector2i.LEFT), "roles can change between locks")
+	_keypress()
+	_check(GameManager.gate_opener == 1 and GameManager.gate_owners.values() == [2,1], "players share credit")
+	for cell in Grid.pearls.values():
+		_check(_go(2, cell), "second player collects a pearl")
+	_check(_go(1, Grid.exit) and _go(2, Grid.exit), "clear with roles reversed")
+	await get_tree().process_frame
+	for id in [1,2]:
+		_check(app.screen.get_node(SUMMARY + "Crew/P%d/Role" % id).text == "Opened one gate", "both divers earned gate credit")
+	_press(SUMMARY + "Again")
 	_press("Card4/Open")
+	_press("Skip")
 	_check_puzzle()
 	_check(_go(1, Vector2i(6, 1)), "collect a pearl before restarting")
 	_check(not GameManager.collected.is_empty() and not Grid.gate_cells.values().has(false),
@@ -133,7 +207,10 @@ func _run() -> void:
 	_check(GameManager.attempt == previous_attempt + 1, "pause-menu restart begins a new attempt")
 	_check_fresh_trench()
 	_check(_go(1, Vector2i(6, 1)), "collect a pearl before timing out")
+	var before_loss: Dictionary = app.save.campaign()
 	GameManager.advance(91.0)
+	loaded.load_from_disk()
+	_check(loaded.campaign() == before_loss, "a loss cannot erase an earlier win")
 	_check(GameManager.state == GameManager.State.GAME_OVER, "expiration triggers Game Over")
 	await get_tree().process_frame
 	_check((app.screen.get_node(SUMMARY + "SharedTime") as Label).text.ends_with("00:00"), "timeout HUD")
@@ -145,7 +222,18 @@ func _run() -> void:
 	_check(AIService.get_gameplay_context() == GameManager.snapshot(), "Role 4 context matches state")
 	var state := GameManager.snapshot()
 	_check(state.players.size() == 2 and state.gates.size() == 1, "snapshot has both divers and gate")
-	_press("Stages")
+	for i in 3:
+		# Put alternating fish directly in the moving shark's path, then run collision detection.
+		Grid.players[1+i%2] = Vector2i(12,5)
+		GameManager.advance(DT)
+		_check(GameManager.hearts == 2-i, "shark bites consume one shared heart")
+	_check(GameManager.state == GameManager.State.GAME_OVER and GameManager.remaining > 75, "three bites end the round before zero")
+	await get_tree().process_frame
+	_check(app.screen.get_node(SUMMARY+"Reason").text.contains("THREE SHARK BITES"), "loss reason matches hearts")
+	_press(SUMMARY + "Again")
+	_check_fresh_trench()
+	_press("Pause")
+	_press("Center/Card/Actions/AllStages", app.pause_menu)
 	_press("Back")
 	_check(GameManager.state == GameManager.State.LOBBY, "stage navigation returns to lobby")
 	_check_no_active_dive()
@@ -158,10 +246,29 @@ func _run() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
+func _check_views() -> void:
+	var clock := GameManager.remaining
+	var start := Grid.players.duplicate()
+	var twin := app.screen.get_node("TwinView") as Control
+	for path in ["Info/Strip","Info/HintTag","Info/Routes","TwinView/P1/Route","TwinView/P2/Route","TwinView/P1/Badge","TwinView/P2/Badge"]:
+		_check(not app.screen.has_node(path), "no gameplay prompt at " + path)
+	_check(app.level.board.canvas_transform == Transform2D.IDENTITY, "stage starts with a steady board")
+	_check(twin.visible and not app.screen.get_node("FullView").visible, "local game opens both views")
+	_check(twin.get_node("P1/Sea").texture == twin.get_node("P2/Sea").texture, "split views share one board")
+	for id in [1, 2]:
+		_press("ChangeView")
+		_check(app.screen.get_node("FullView").visible and app.screen.get_node("Info/P%d/Tag" % id).visible, "personal view highlights player %d" % id)
+		_check(app.screen.get_node("Info/Skill%d" % id).is_visible_in_tree(), "personal skill %d is visible" % id)
+		_check(not app.screen.get_node("Info/Skill%d" % (3-id)).visible, "partner skill hidden")
+	_press("ChangeView")
+	_check(twin.visible and GameManager.remaining == clock and Grid.players == start, "switching view preserves state")
+
+
 func _check_core_movement(local: Node) -> void:
 	var keys := {&"p1_up": KEY_W, &"p1_down": KEY_S, &"p1_left": KEY_A, &"p1_right": KEY_D,
 		&"p2_up": KEY_UP, &"p2_down": KEY_DOWN, &"p2_left": KEY_LEFT, &"p2_right": KEY_RIGHT,
-		&"pause_game": KEY_ESCAPE, &"interact": KEY_E}
+		&"pause_game": KEY_ESCAPE, &"interact": KEY_E,
+		&"use_ability": KEY_SPACE, &"local_radar": KEY_M}
 	for action: StringName in keys:
 		var event := InputMap.action_get_events(action)[0] as InputEventKey
 		_check(event.physical_keycode == keys[action], "physical binding for %s" % action)
@@ -223,7 +330,7 @@ func _check_tile_map(stage_id: int) -> void:
 	var reef := app.screen.get_node("Board/Map/ReefDetails") as TileMapLayer
 	_check(seabed != null and reef != null and seabed.tile_set == reef.tile_set,
 		"both original TileMapLayer nodes share the tileset")
-	var blocked: Array[Vector2i] = [Vector2i(3, 5), Vector2i(4, 3), Vector2i(6, 5), Vector2i(9, 4)]
+	var blocked: Array[Vector2i] = [Vector2i(3, 5), Vector2i(5, 7), Vector2i(7, 4), Vector2i(9, 4)]
 	var cell := blocked[stage_id - 1]
 	var expected := Constants.Cell.OBSTACLE if stage_id < 3 else Constants.Cell.WALL
 	_check(Grid.get_cell_type(cell) == expected and not Grid.is_walkable(cell),
@@ -238,7 +345,91 @@ func _check_tile_map(stage_id: int) -> void:
 		reef.set_cell(cell, source, atlas, variant)
 
 
+func _check_routes(stage_id: int) -> void:
+	var bed: TileMapLayer = app.screen.get_node("Board/Map/Seabed")
+	var details: TileMapLayer = app.screen.get_node("Board/Map/ReefDetails")
+	var grass := 0
+	var stones := 0
+	for cell in bed.get_used_cells():
+		var surface: String = bed.get_cell_tile_data(cell).get_custom_data("surface")
+		var detail := details.get_cell_tile_data(cell)
+		if surface != "sand":
+			_check(not Grid.is_walkable(cell), "rock wall blocks %s" % cell)
+		elif detail and detail.get_custom_data("surface") == "pebbles":
+			stones += 1
+			_check(not Grid.is_walkable(cell), "rock cluster blocks %s" % cell)
+		elif detail and detail.get_custom_data("surface") in ["kelp", "sea_grass"]:
+			grass += 1
+			_check(Grid.is_walkable(cell), "grass leaves channel open at %s" % cell)
+		for target in Grid.get_neighbors(cell):
+			_check(Grid.can_step(target, cell) and cell.distance_squared_to(target) == 1,
+				"movement never cuts a corner or crosses a one-way seam")
+	if stage_id == 2:
+		_check(stones >= 6 and grass >= 2, "two winding routes through the rocks")
+		for cell in [Vector2i(5, 9), Vector2i(16, 6), Vector2i(5, 3)]:
+			_check(_go(2, cell), "swim through grass at %s" % cell)
+		for start in Grid.starts.values():
+			_check(_route(start, Grid.exit).size() >= 30, "no direct shortcut through the middle")
+			for pearl in Grid.pearls.values():
+				_check(not _route(start, pearl).is_empty(), "both players can reach the pearl at %s" % pearl)
+		_check(not Grid.is_walkable(Vector2i(5, 5)) and not Grid.is_walkable(Vector2i(13, 5)),
+			"solid middle reefs")
+	if stage_id >= 3:
+		for start in Grid.starts.values():
+			_check(_route(start, Grid.exit).is_empty(), "closed gate cannot be bypassed")
+	if stage_id == 3:
+		_check(stones >= 4 and grass >= 2 and Grid.gate_cells.size() == 2, "two-lock grotto and stone barriers")
+		_check(not Grid.is_walkable(Vector2i(16, 5)), "solid middle of final barrier")
+		_check(not app.level.board.get_node("KeyToken2").visible and not app.level.board.get_node("PressurePad2").visible, "second pair inactive")
+		_check(_route(Grid.starts[1], Vector2i(13,9)).is_empty(), "second key unreachable before first gate")
+	print("Routes verified for stage ", stage_id, " · open grass ", grass, " · in-water stones ", stones)
+
+
+func _check_abilities(local: Node) -> void:
+	_check(GameManager.personal_count(1) + GameManager.personal_count(2) == 1,
+		"simultaneous pickup credits exactly one player")
+	_check(_go(1, Vector2i(1, 4)), "boost starts next to outer wall")
+	for action in [&"use_ability", &"local_radar"]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = true
+		local._input(event)
+	_check(GameManager.ability_active(1) and GameManager.ability_active(2), "independent local ability keys")
+	_check(not GameManager.request_ability(1) and not GameManager.request_ability(2), "no repeated activation")
+	_check(not GameManager.request_move(1, Vector2i.LEFT), "boost cannot jump over the bank")
+	_check(not GameManager.request_move(1, Vector2i(2, 0)), "boost is never a two-tile jump")
+	_check(GameManager.request_move(1, Vector2i.RIGHT), "boost starts a valid step")
+	GameManager.advance(Constants.SWIM_SECONDS * 0.5)
+	_check(Grid.players[1] == Vector2i(2, 4), "boost completes one step in half the time")
+	GameManager.toggle_pause()
+	var frozen := GameManager.ability_left.duplicate()
+	GameManager.advance(1.1)
+	_check(frozen == GameManager.ability_left, "pause freezes ability clocks")
+	GameManager.toggle_pause()
+	GameManager.advance(3.0 - Constants.SWIM_SECONDS * 0.5 + 0.001)
+	_check(not GameManager.ability_active(1) and not GameManager.ability_active(2), "3s powers expire")
+	GameManager.advance(14.9)
+	_check(not GameManager.request_ability(1), "cooldown blocks early reuse")
+	GameManager.advance(0.1)
+	_check(GameManager.request_ability(1) and GameManager.ability_uses[1] == 2, "15s cooldown recharges boost")
+	_check(_go(1, Vector2i(2, 5)), "approach stone while boosted")
+	_check(not GameManager.request_move(1, Vector2i.RIGHT), "boost respects pebbles")
+	var saved := GameManager.snapshot()
+	var owners := GameManager.pearl_owners.duplicate()
+	GameManager.collected.clear()
+	GameManager.pearl_owners.clear()
+	GameManager.ability_left[1] = 0
+	GameManager.apply_network_snapshot(JSON.parse_string(JSON.stringify(saved)))
+	_check(owners == GameManager.pearl_owners and GameManager.ability_active(1), "replicate owner and ability data")
+	# An invalid interpolation target must not draw a guest fish through a wall.
+	saved.players["1"]["target"] = [3, 5]
+	saved.players["1"]["move_elapsed"] = 0.1
+	GameManager.apply_network_snapshot(saved)
+	_check(not GameManager.is_swimming(1), "guest rejects a path into a rock")
+
+
 func _check_fresh_trench() -> void:
+	_check(GameManager.hearts == 3 and app.screen.has_node("TeamHearts"), "new attempt restores three visible hearts")
 	_check(GameManager.is_running() and GameManager.remaining == 90.0, "restart restores countdown")
 	_check(Grid.players == Grid.starts and Grid.pearls.size() == 5 and GameManager.collected.is_empty(),
 		"restart restores fish and pearls")
@@ -257,17 +448,91 @@ func _check_no_active_dive() -> void:
 		"navigation clears shared dive data")
 
 
+func _keypress() -> void:
+	var key_event := InputEventKey.new()
+	key_event.physical_keycode = KEY_E
+	key_event.pressed = true
+	app.get_node("LocalInput")._input(key_event)
+
+
+func _check_currents() -> void:
+	var vent := Vector2i(5,2)
+	var launch := Vector2i(5,1)
+	_check(_go(1,launch), "approach a current")
+	var tide := GameManager.tide
+	while not tide.pulling(vent) or tide.phase(vent) > tide.calm + 0.2:
+		GameManager.advance(DT)
+	var left := GameManager.remaining
+	var was := tide.age
+	_press("Pause")
+	GameManager.advance(1.2)
+	_check(tide.age == was, "pause freezes all currents")
+	_press("Center/Card/Actions/Continue",app.pause_menu)
+	_check(GameManager.request_move(1,Vector2i.DOWN), "enter red current")
+	_step()
+	_step()
+	_check(tide.hits[1] == 1 and Grid.players[1] == launch, "red current returns fish over the same edge")
+	_check(left - GameManager.remaining > 2.3 and left - GameManager.remaining < 2.5, "single two-second penalty")
+	_check(not GameManager.request_move(1,Vector2i.DOWN), "no repeated drain from one pulse")
+	_check(_go(1,Vector2i(5,3)), "cross safely on green")
+	_check(tide.hits[1] == 1, "safe crossing free of penalties")
+
+
+func _check_key_expiry() -> void:
+	var spawn := Grid.key
+	_check(_go(1, spawn) and GameManager.key_left > 6.9, "key timer starts on collection")
+	_press("Pause")
+	var left := GameManager.key_left
+	GameManager.advance(2.0)
+	_check(GameManager.key_left == left, "pause freezes the key")
+	_press("Center/Card/Actions/Continue",app.pause_menu)
+	_check(_go(1, Grid.get_neighbors(spawn)[0]), "swim away from key")
+	GameManager.advance(7.1)
+	_check(Grid.key == spawn and GameManager.key_holder == 0 and app.level.board.get_node("KeyToken").visible, "expired key returns and can be collected again")
+
+
 func _check_puzzle() -> void:
-	var gate: Vector2i = Grid.gate_cells.keys()[0]
-	var approach := gate + Vector2i.LEFT
-	_check(_go(1, Grid.key), "retrieve authored shell key")
-	_check(_go(1, approach), "key holder reaches closed gate")
-	_check(not GameManager.request_move(1, Vector2i.RIGHT), "closed gate blocks key holder acting alone")
-	_check(_go(2, Grid.plate), "partner reaches the plate")
-	_check(not GameManager.request_interact(2), "plate holder cannot substitute for key holder")
-	_check(GameManager.request_interact(1), "one at plate and other at gate opens sluice")
-	_check(Grid.is_walkable(gate), "gate opens in logical grid")
-	_check(_go(2, approach) and Grid.is_walkable(gate), "gate latches after partner leaves plate")
+	var count := 2 if GameManager.current_stage == 3 else 1
+	_check(Grid.gate_cells.size() == count, "authored gate count")
+	for index in count:
+		var gate := Grid.active_gate
+		var approach := gate + Vector2i.LEFT
+		var opener := 1 + index
+		var partner := 3 - opener
+		if index == 1:
+			_check(GameManager.required_opener() == 2, "other fish must take the second key")
+			_check(_go(1, Grid.key) and GameManager.key_holder == 0, "wrong fish cannot take the second key")
+		var pad_near := Grid.get_neighbors(Grid.plate)[0]
+		_check(_go(partner, pad_near), "partner reaches switch approach")
+		_check(_go(opener, Grid.key), "retrieve authored shell key")
+		_check(GameManager.key_left > 0 and GameManager.key_left <= GameManager.key_duration(), "key timer initialized")
+		_check(_go(opener, approach), "key holder reaches closed gate")
+		_check(not GameManager.request_move(opener, Vector2i.RIGHT), "closed gate blocks key holder acting alone")
+		_keypress()
+		_check(not Grid.is_walkable(gate) and GameManager.key_holder == opener, "E without switch keeps key and door locked")
+		_check(_go(partner, Grid.plate), "partner reaches the plate")
+		GameManager.advance(0.22)
+		_check(not Grid.is_walkable(gate) and GameManager.can_unlock(opener), "both ready still requires E")
+		_check(not GameManager.request_interact(partner), "switch holder cannot use key")
+		_check(_go(partner, pad_near), "step off plate")
+		_keypress()
+		_check(not Grid.is_walkable(gate), "leaving the switch cancels readiness")
+		_check(_go(partner, Grid.plate), "return to the plate")
+		_keypress()
+		_check(GameManager.gate_opener == opener and GameManager.key_holder == 0, "E consumes one key")
+		_check(not GameManager.request_interact(opener), "one key cannot open both locks")
+		_check(Grid.is_walkable(gate) and Grid.gate_cells.values().count(true) == index+1, "individual unlock")
+		if index+1 < count:
+			_check(_route(approach, Grid.exit).is_empty(), "second gate cannot be bypassed")
+			_check(app.level.board.get_node("KeyToken2").visible and app.level.board.get_node("PressurePad2").visible, "second pair activated")
+			_check(Grid.key == Vector2i(13,9) and Grid.plate == Vector2i(13,1), "distinct second pair")
+		_check(_go(partner, approach) and Grid.is_walkable(gate), "gate latches after partner leaves plate")
+		_check(GameManager.snapshot().gates[index].opener == opener, "gate contribution survives synchronization")
+	if GameManager.current_stage == 3:
+		var path := _route(Vector2i(15, 5), Vector2i(17, 5))
+		_check(not path.is_empty() and (Vector2i(16, 2) in path or Vector2i(16, 8) in path),
+			"last pearl requires a side passage")
+		_check(Grid.active_gate == Constants.NO_CELL and Grid.key == Constants.NO_CELL, "no more locks or keys")
 
 
 func _check_shark() -> void:
@@ -284,8 +549,24 @@ func _check_shark() -> void:
 		if Grid.players[1] == Grid.starts[1] and not GameManager.is_swimming(1):
 			break
 	_check(Grid.players[1] == Grid.starts[1], "shark contact returns affected fish to safe spawn")
+	_check(GameManager.hearts == 2, "one bite removed one team heart")
 	_check(time - GameManager.remaining >= 3.0, "shark applies configured time penalty")
 	_check(Grid.players[2] != Grid.starts[2] and not Grid.gate_cells.values().has(false), "shark preserves partner and gate state")
+	var display = app.level.display
+	var sea = app.level.board
+	var chomp = app.get_node("Sound/Chomp")
+	_check(chomp.playing and chomp.stream.resource_path.ends_with("/cartoon_chomp.wav"), "one cartoon bite sound on contact")
+	_check(display.impact_age == 0 and sea.canvas_transform != Transform2D.IDENTITY, "a bite shakes the shared board")
+	var cells := Grid.players.duplicate()
+	var time_after_bite := GameManager.remaining
+	display._process(0.34)
+	_check(sea.canvas_transform == Transform2D.IDENTITY, "camera returns to center")
+	_check(Grid.players == cells and GameManager.remaining == time_after_bite, "shake cannot move players or change the clock")
+	display.animate = false
+	display.bite()
+	_check(sea.canvas_transform == Transform2D.IDENTITY, "motion setting disables shake")
+	display.animate = true
+	display._process(0.7)
 
 
 func _go(id: int, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) -> bool:
@@ -302,7 +583,18 @@ func _go(id: int, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) ->
 				print("No safe route to ", destination, " from ", Grid.players[id], " using ", steps)
 				return false
 	for next in steps:
+		if GameManager.tide.vents.has(next):
+			for wait in 300:
+				if GameManager.tide.phase(next) < GameManager.tide.calm - 0.45:
+					break
+				GameManager.advance(DT)
 		var cell := Grid.players[id]
+		if GameManager.shark and next.y == 5 and next.x in [11,12] and cell.y != 5:
+			var tail: Array[Vector2i] = steps.slice(steps.find(next))
+			for wait in 420:
+				if _safe_route(cell, tail):
+					break
+				GameManager.advance(DT)
 		if not GameManager.request_move(id, next - cell):
 			return false
 		_step()
@@ -312,7 +604,7 @@ func _go(id: int, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) ->
 	return true
 
 
-func _route(origin: Vector2i, destination: Vector2i, avoid: Vector2i) -> Array[Vector2i]:
+func _route(origin: Vector2i, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) -> Array[Vector2i]:
 	var parent: Dictionary[Vector2i, Vector2i] = {origin: origin}
 	var queue: Array[Vector2i] = [origin]
 	var i := 0

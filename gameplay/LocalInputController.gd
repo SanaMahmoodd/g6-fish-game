@@ -7,12 +7,27 @@ const ACTIONS := [
 ]
 
 
+# Keep the project's autoloads and any custom input bindings intact.
+func _ready() -> void:
+	_add_default_action(&"use_ability", KEY_SPACE)
+	_add_default_action(&"local_radar", KEY_M)
+
+
+func _add_default_action(action: StringName, key: Key) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action)
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	InputMap.action_add_event(action, event)
+
+
 func is_typing() -> bool:
 	return get_viewport().gui_get_focus_owner() is LineEdit
 
 
 func get_controlled_players() -> Array[int]:
-	var player_id := NetworkManager.get_local_player_id()
+	var player_id: int = NetworkManager.get_local_player_id()
 
 	if player_id == 0:
 		return [1, 2]
@@ -49,6 +64,15 @@ func _input(event: InputEvent) -> void:
 	if (GameManager.is_running() or GameManager.state == GameManager.State.PAUSED
 		) and event.is_action_pressed(&"pause_game"):
 		NetworkManager.send_pause()
+		get_viewport().set_input_as_handled()
+
+	elif GameManager.is_running() and event.is_action_pressed(&"use_ability"):
+		var slot: int = NetworkManager.get_local_player_id()
+		NetworkManager.send_ability(1 if slot == 0 else slot)
+		get_viewport().set_input_as_handled()
+
+	elif GameManager.is_running() and not NetworkManager.is_online_game() and event.is_action_pressed(&"local_radar"):
+		NetworkManager.send_ability(2)
 		get_viewport().set_input_as_handled()
 
 	elif GameManager.is_running() and event.is_action_pressed(&"interact"):

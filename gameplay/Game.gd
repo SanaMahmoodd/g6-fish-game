@@ -1,6 +1,9 @@
 extends Node
 ## Runtime navigation for Role 1's original scenes.
 
+const Intro := preload("res://fish_ui/fish_hud/dive_intro.tscn")
+const Motion := preload("res://gameplay/DiveMotion.gd")
+const Crew := preload("res://gameplay/CrewHud.gd")
 const Menu := preload("res://fish_ui/fish_menu/main_menu.tscn")
 const HowTo := preload("res://fish_ui/fish_menu/how_to_play.tscn")
 const Lobby := preload("res://fish_ui/fish_lobby/lobby.tscn")
@@ -9,6 +12,7 @@ const Pause := preload("res://fish_ui/fish_hud/pause.tscn")
 const Clear := preload("res://fish_ui/fish_hud/pearl_result.tscn")
 const Over := preload("res://fish_ui/fish_hud/game_over.tscn")
 const Level := preload("res://gameplay/LevelController.gd")
+const StageBook := preload("res://gameplay/StageBook.gd")
 const Save := preload("res://gameplay/SaveManager.gd")
 
 const COLUMN := "Stage/Column/"
@@ -20,6 +24,8 @@ const SUMMARY := "Center/Card/Summary/"
 const SETTINGS := "Shade/Modal/SettingsPage/"
 
 var save := Save.new()
+var _room_progress := 0
+var _record_note := ""
 var screen: Control
 var level: Level
 var pause_menu: Control
@@ -35,7 +41,11 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_network_player_connected)
 	multiplayer.connected_to_server.connect(_network_player_connected.bind(1))
 	GameManager.pearl_collected.connect(_on_pearl)
+	GameManager.ability_used.connect(_on_ability)
+	GameManager.key_collected.connect(_on_key)
 	GameManager.gate_opened.connect(_on_gate)
+	GameManager.key_expired.connect(_sound.bind("Fizzle"))
+	GameManager.tide_hit.connect(_on_tide_hit)
 	GameManager.player_respawned.connect(_on_respawn)
 	GameManager.stage_completed.connect(_on_clear)
 	GameManager.game_over.connect(_on_over)
@@ -109,8 +119,6 @@ func stop_audio() -> void:
 
 func _show_help() -> void:
 	_replace(HowTo.instantiate())
-	_label("Steps/Crew/RoomDetail").text = "Choose Play locally in the Reef Lobby to share one keyboard."
-	_label("Steps/Crew/PairDetail").text = "Orange swims with WASD. Blue swims with the arrow keys. Esc pauses the dive."
 	for path in ["Steps/Crew/Menu", "Steps/Reefs/Menu", "Steps/Exit/Finish"]:
 		_bind(_button(path), show_main_menu)
 	_wire_clicks(screen)
@@ -137,7 +145,7 @@ func _change_volume(value: float, setting: String) -> void:
 
 func _apply_audio() -> void:
 	($Sound/Music as AudioStreamPlayer).volume_linear = save.volume("music", 55.0) / 100.0
-	for cue in ["Touch", "Pearl", "Stage", "Complete", "End"]:
+	for cue in ["Touch", "Pearl", "Stage", "Complete", "End", "Boost", "Sonar", "View", "Key", "Chomp", "Tide", "Fizzle"]:
 		($Sound.get_node(cue) as AudioStreamPlayer).volume_linear = save.volume("effects", 65.0) / 100.0
 
 
@@ -192,7 +200,7 @@ func _host_online_game() -> void:
 	if NetworkManager.player_name.is_empty():
 		NetworkManager.player_name = "Host"
 
-	var error := NetworkManager.host_game()
+	var error: Error = NetworkManager.host_game()
 
 	if error == OK:
 		_lock_network_lobby()
@@ -208,12 +216,12 @@ func _join_online_game() -> void:
 		NetworkManager.player_name = "Guest"
 
 	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
-	var address := NetworkManager.read_room_code(field.text)
+	var address: String = NetworkManager.read_room_code(field.text)
 	if address.is_empty():
 		_label(COLUMN + "Intro").text = "That room code is not valid. Check it and try again."
 		return
 
-	var error := NetworkManager.join_game(address, field.text)
+	var error: Error = NetworkManager.join_game(address, field.text)
 
 	if error == OK:
 		_label(COLUMN + "Intro").text = "Connecting to host..."
@@ -236,7 +244,7 @@ func _lock_network_lobby() -> void:
 
 # Host only: show the code, or the IP address if no code could be made.
 func _show_room_code(message: String) -> void:
-	var address := NetworkManager.lan_address
+	var address: String = NetworkManager.lan_address
 	var field := screen.get_node(FORM + "CodeBlock/Code") as LineEdit
 	field.add_theme_stylebox_override("read_only", field.get_theme_stylebox("normal"))
 	field.add_theme_color_override("font_uneditable_color", Color("#ffc38d"))
@@ -264,13 +272,35 @@ func _show_waiting_room() -> void:
 	_label(ROOM + "Invite/CodeColumn/RoomCodeLabel").text = "DIVE MODE"
 	_label(ROOM + "Invite/CodeColumn/InviteCode").text = "Local"
 	var nickname := (screen.get_node(FORM + "Nickname") as LineEdit).text.strip_edges()
-	_label(ROOM + "ListScroll/Roster/Player").text = "%s · WASD" % (nickname if not nickname.is_empty() else "Orange fish")
-	_label(ROOM + "ListScroll/Roster/Role").text = "Blue fish · Arrow keys"
+	NetworkManager.local_names[1] = nickname if not nickname.is_empty() else "Orange"
+	NetworkManager.local_names[2] = "Blue"
+	_label(ROOM + "ListScroll/Roster/Player").text = "%s · WASD  /  Space" % Crew.short_name(1)
+	_label(ROOM + "ListScroll/Roster/Player").add_theme_color_override("font_color", Crew.GOLD)
+	_label(ROOM + "ListScroll/Roster/Role").hide()
+	var roster := screen.get_node(ROOM + "ListScroll/Roster")
+	var second := LineEdit.new()
+	second.name = "BlueName"
+	second.max_length = 20
+	second.placeholder_text = "Blue player's name  ·  Arrows / M"
+	var first := screen.get_node(FORM + "Nickname") as LineEdit
+	for state in ["normal", "focus"]:
+		second.add_theme_stylebox_override(state, first.get_theme_stylebox(state))
+	second.add_theme_color_override("font_color", Crew.BLUE)
+	second.add_theme_font_size_override("font_size", 16)
+	second.custom_minimum_size.y = 35
+	second.text_changed.connect(_set_blue_name)
+	second.text_submitted.connect(second.release_focus.unbind(1))
+	roster.add_child(second)
 	var ready := _button(ROOM + "Ready")
 	ready.show()
 	ready.set_pressed_no_signal(false)
 	_set_ready(false)
 	ready.grab_focus()
+
+
+func _set_blue_name(value: String) -> void:
+	var nickname := value.strip_edges()
+	NetworkManager.local_names[2] = nickname if not nickname.is_empty() else "Blue"
 
 
 func _leave_waiting_room() -> void:
@@ -291,9 +321,12 @@ func _set_ready(ready: bool) -> void:
 		_button(ROOM + "StartGame").disabled = not ready
 
 
-func show_stage_selection() -> void:
+func show_stage_selection(host_book: Dictionary = {}) -> void:
 	GameManager.navigate(GameManager.State.STAGE_SELECTION)
 	_replace(Selector.instantiate())
+	var book := host_book if _is_guest() else save.campaign()
+	_room_progress = book.cleared
+	StageBook.render(screen, book, _is_guest(), save.motion_enabled())
 
 	if _is_guest():
 		_label("Section").text = "ONLINE CO-OP   /   HOST IS CHOOSING"
@@ -306,19 +339,57 @@ func show_stage_selection() -> void:
 	for stage_id in range(1, Level.STAGES.size() + 1):
 		var card := "Card%d/" % stage_id
 		var button := _button(card + "Open")
-		var best := save.best_time(stage_id)
-		if best >= 0.0:
-			button.tooltip_text = "Best clear: %.2f seconds" % best
-		button.disabled = _is_guest()
-		_bind(button, select_stage.bind(stage_id))
+		_bind(button, _preview_stage.bind(stage_id))
 	_wire_clicks(screen)
 
 	if not _is_guest():
-		_button("Card1/Open").grab_focus()
+		_button("Card%d/Open" % mini(_room_progress + 1, Level.STAGES.size())).grab_focus()
+
+
+func _allowed(id: int) -> bool:
+	if _is_guest():
+		return id >= 1 and id <= mini(Level.STAGES.size(), _room_progress + 1)
+	return save.can_enter(id)
+
+
+func _preview_stage(id: int) -> void:
+	if not _allowed(id):
+		return
+	if NetworkManager.is_online_game():
+		if multiplayer.is_server():
+			NetworkManager.show_briefing.rpc(id)
+	else:
+		show_briefing(id)
+
+
+func show_briefing(id: int) -> void:
+	if not _allowed(id):
+		return
+	# Only the host starts the shared clock. A skipped or abandoned briefing
+	# loses its child Timer along with the rest of the outgoing screen.
+	_replace(Intro.instantiate())
+	_sound("View")
+	var mist := screen.get_node("Mist")
+	mist.set_script(Motion)
+	mist.setup(id, save.motion_enabled())
+	var skip := _button("Skip")
+	if _is_guest():
+		skip.hide()
+		return
+	var timer := Timer.new()
+	timer.one_shot = true
+	screen.add_child(timer)
+	var proceed := func() -> void:
+		timer.stop()
+		select_stage(id)
+	timer.timeout.connect(proceed)
+	_bind(skip, proceed)
+	skip.grab_focus()
+	timer.start(5.3)
 
 
 func start_stage(stage_id: int) -> void:
-	if stage_id < 1 or stage_id > Level.STAGES.size():
+	if not _allowed(stage_id):
 		return
 	var next_level := Level.new()
 	var view := next_level.build(stage_id)
@@ -342,13 +413,24 @@ func start_stage(stage_id: int) -> void:
 	leave.get_parent().add_child(restart)
 	leave.get_parent().move_child(restart, leave.get_index())
 	_bind(restart, select_stage.bind(stage_id))
+	if not _is_guest():
+		var stages := leave.duplicate(0) as Button
+		stages.name = "AllStages"
+		stages.text = "All stages"
+		leave.get_parent().add_child(stages)
+		leave.get_parent().move_child(stages, leave.get_index())
+		_bind(stages, _open_stage_selection)
 	_bind(_button("Pause"), NetworkManager.send_pause)
 	_bind(_button("Stages"), _open_stage_selection)
 	if _is_guest():
 		_button("Stages").hide()
 		restart.hide()
 	_wire_clicks(screen)
+	level.animate = save.motion_enabled()
+	level.display.view_changed.connect(_sound.bind("View"))
 	level.start(stage_id)
+	# The pause sheet must cover both layouts and receive pointer events first.
+	screen.move_child(pause_menu, -1)
 	_sound("Stage")
 
 
@@ -365,6 +447,14 @@ func _state_changed(state: int) -> void:
 				focus.release_focus()
 
 
+func _on_ability(id: int) -> void:
+	_sound("Boost" if id == 1 else "Sonar")
+
+
+func _on_key(_id: int) -> void:
+	_sound("Key")
+
+
 func _on_pearl(_id: String, _player_id: int) -> void:
 	_sound("Pearl")
 
@@ -373,12 +463,32 @@ func _on_gate() -> void:
 	_sound("Stage")
 
 
+func _on_tide_hit(_id: int, _cell: Vector2i) -> void:
+	_sound("Tide")
+
+
 func _on_respawn(_id: int) -> void:
-	_sound("Touch")
+	if GameManager.current_stage != 4 or not is_instance_valid(level):
+		return
+	# A single impact can catch both divers in the same frame.
+	if level.display.impact_age < 0.08:
+		return
+	level.display.bite()
+	_sound("Chomp")
 
 
 func _on_clear(stage_id: int, elapsed: float) -> void:
-	save.record_clear(stage_id, elapsed)
+	var old_best := save.best_time(stage_id)
+	var first_clear := stage_id == _room_progress + 1
+	save.record_clear(stage_id, elapsed, GameManager.personal_count(1), GameManager.personal_count(2))
+	if not save.last_save_ok:
+		_record_note = "SAVE FAILED"
+	elif first_clear:
+		_record_note = "STAGE %02d UNLOCKED" % (stage_id + 1) if stage_id < Level.STAGES.size() else "ALL 4 STAGES CLEAR!"
+	elif old_best < 0.0 or elapsed < old_best:
+		_record_note = "NEW BEST!"
+	else:
+		_record_note = "BEST  " + StageBook.clock(save.best_time(stage_id))
 	_sound("Complete")
 	_show_result.call_deferred(true, GameManager.attempt)
 
@@ -393,15 +503,22 @@ func _show_result(won: bool, completed_attempt: int) -> void:
 	if GameManager.attempt != completed_attempt or GameManager.state != expected:
 		return
 	_replace((Clear if won else Over).instantiate())
+	var mist := screen.get_node("Mist")
+	mist.set_script(Motion)
+	mist.setup(GameManager.current_stage, save.motion_enabled(), won)
 	_label(SUMMARY + "Stats/Score/Values/Value").text = "%d / 2" % GameManager.at_exit.size()
 	_label(SUMMARY + "Stats/Count/Values/Value").text = "%d / 5" % GameManager.collected.size()
-	_label(SUMMARY + "SharedTime").text = ("TIME LEFT   " if won else "TEAM TIME   ") + GameManager.time_text()
+	_label(SUMMARY + "SharedTime").text = GameManager.time_text()
 	for pearl_i in range(1, Constants.PEARLS_REQUIRED + 1):
 		var pearl := screen.get_node(SUMMARY + "Pearls/Pearl%d" % pearl_i) as TextureRect
 		pearl.modulate.a = 1.0 if pearl_i <= GameManager.collected.size() else 0.24
 	if won:
+		_label(SUMMARY + "Reason").text = "STAGE %02d    /    %s    /    %s" % [
+			GameManager.current_stage, StageBook.clock(GameManager.duration - GameManager.remaining), _record_note]
 		_bind(_button(SUMMARY + "Again"), _open_stage_selection)
 	else:
+		if GameManager.hearts == 0:
+			_label(SUMMARY + "Reason").text = "THREE SHARK BITES   /   FANGTOOTH TRENCH"
 		_bind(_button(SUMMARY + "Again"), select_stage.bind(GameManager.current_stage))
 	_bind(_button(SUMMARY + "Lobby"), _leave_network_lobby)
 	_wire_clicks(screen)
@@ -447,6 +564,7 @@ func _update_network_players() -> void:
 	for id in NetworkManager.players:
 		var player_label := Label.new()
 		var role = "Host" if id == 1 else "Guest"
+		player_label.add_theme_color_override("font_color", Crew.GOLD if id == 1 else Crew.BLUE)
 		var status = "Ready" if NetworkManager.ready_players.get(id, false) else "Not ready"
 
 		player_label.text = str(NetworkManager.players[id]) + " - " + role + " - " + status
@@ -463,6 +581,8 @@ func _start_multiplayer() -> void:
 		show_stage_selection()
 
 func select_stage(stage_id: int) -> void:
+	if not _allowed(stage_id):
+		return
 	if NetworkManager.is_online_game():
 		if multiplayer.is_server():
 			NetworkManager.select_online_stage(stage_id)
@@ -478,7 +598,7 @@ func _open_stage_selection() -> void:
 	if not NetworkManager.is_online_game():
 		show_stage_selection()
 	elif multiplayer.is_server():
-		NetworkManager.open_stage_selection.rpc()
+		NetworkManager.send_stage_selection()
 
 
 # Host only: the guest left, so go back to the lobby and keep hosting.
@@ -494,19 +614,10 @@ func _on_session_ended(message: String) -> void:
 	_label(COLUMN + "Intro").text = message
 
 
-# Online only: small text under the clock with the controls and the live ping.
+# Online only. Keep the ping in the crew header.
 func _add_network_status() -> void:
-	var status := Label.new()
-	status.position = Vector2(886, 600)
-	status.size = Vector2(226, 36)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 15)
-	status.add_theme_color_override("font_color", Color("#aed6c8"))
-	status.text_direction = Control.TEXT_DIRECTION_LTR
-	status.text = "WASD to swim"
-	screen.add_child(status)
-
+	var status := _label("Info/Ping")
+	_update_ping(status)
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
@@ -515,6 +626,6 @@ func _add_network_status() -> void:
 
 
 func _update_ping(status: Label) -> void:
-	var ping := NetworkManager.get_ping()
+	var ping: int = NetworkManager.get_ping()
 	if ping >= 0:
-		status.text = "WASD to swim  ·  Ping: %d ms" % ping
+		status.text = "%d ms" % ping

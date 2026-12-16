@@ -1,5 +1,18 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://fish_ui/audio/tide.wav" id="Tide"]
+[ext_resource type="AudioStream" path="res://fish_ui/audio/fizzle.wav" id="Fizzle"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/cartoon_chomp.wav" id="Chomp"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/key.wav" id="Key"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/view.wav" id="View"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/sonar.wav" id="Sonar"]
+
+[ext_resource type="AudioStream" path="res://fish_ui/audio/boost.wav" id="Boost"]
+
 [ext_resource type="AudioStream" path="res://fish_ui/audio/reef_drift.ogg" id="Music"]
 
 [ext_resource type="AudioStream" path="res://fish_ui/audio/soft_tap.wav" id="Touch"]
@@ -84,3 +97,31 @@ assigned_animation = &"MusicLevel"
 [node name="EffectsLevel" type="AnimationPlayer" parent="."]
 libraries = {&"": SubResource("EffectsLevelLibrary")}
 assigned_animation = &"EffectsLevel"
+
+[node name="Boost" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Boost")
+volume_linear = 0.65
+
+[node name="Sonar" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Sonar")
+volume_linear = 0.65
+
+[node name="View" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("View")
+volume_linear = 0.65
+
+[node name="Key" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Key")
+volume_linear = 0.65
+
+[node name="Chomp" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Chomp")
+volume_linear = 0.65
+
+[node name="Tide" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Tide")
+volume_linear = 0.65
+
+[node name="Fizzle" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Fizzle")
+volume_linear = 0.65

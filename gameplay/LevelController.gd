@@ -1,6 +1,8 @@
 extends Node
 ## Reads the Role 1 map markers and presents the authoritative dive in that scene.
 
+const Crew := preload("res://gameplay/CrewHud.gd")
+const Effects := preload("res://gameplay/SwimEffects.gd")
 const PlayerView = preload("res://gameplay/Player.gd")
 const Patrol = preload("res://gameplay/Shark.gd")
 const STAGES: Array[PackedScene] = [
@@ -9,21 +11,6 @@ const STAGES: Array[PackedScene] = [
 	preload("res://fish_ui/stages/stage_03.tscn"),
 	preload("res://fish_ui/stages/stage_04.tscn"),
 ]
-# Stage 4 uses a full-board atlas illustration. Its water runs are marked with dots.
-const TRENCH_TERRAIN := [
-	"####################",
-	"##......##.........#",
-	"##.####.##.#######.#",
-	"#...##..##...#.....#",
-	"#.#.##.#####.#.###.#",
-	"#.#................#",
-	"#.#####.##.###.###.#",
-	"#...#...##...#.....#",
-	"###.#.######.#####.#",
-	"##......##.........#",
-	"####################",
-]
-
 @export var stage_durations := PackedFloat32Array([
 	Constants.DEFAULT_DURATION, Constants.DEFAULT_DURATION,
 	Constants.DEFAULT_DURATION, Constants.DEFAULT_DURATION,
@@ -32,14 +19,17 @@ const TRENCH_TERRAIN := [
 @export var shark_speed := 125.0
 @export var shark_penalty_seconds := 3.0
 
+var animate := true
+var display := preload("res://gameplay/DiveDisplay.gd").new()
+var board: SubViewport
 var stage: Control
 var _map: Node2D
 var _shark: Sprite2D
+var _puzzles: Array[Dictionary] = []
 var _pearl_views: Dictionary[String, Node2D] = {}
-var _route_hint := ""
-var _caught := 0
-var _penalty_message_until := 0.0
+var hud := Crew.new()
 var _hud_connections: Array[Signal]
+var _powers_active := Vector2i.ZERO
 
 
 func build(stage_id: int) -> Control:
@@ -48,10 +38,15 @@ func build(stage_id: int) -> Control:
 
 
 func start(stage_id: int) -> void:
-	_map = stage.get_node("Board/Map")
-	_shark = stage.get_node_or_null("Shark")
-	_route_hint = _label("Info/Routes").text
-	_label("Info/Target").add_theme_font_size_override("font_size", 16)
+	add_child(display)
+	board = display.build(stage,hud,animate)
+	_map = board.get_node("Map")
+	_shark = board.get_node_or_null("Shark")
+	hud.bind(stage.get_node("Info"))
+	var fx := Effects.new()
+	fx.motion = animate
+	_map.add_child(fx)
+	_map.move_child(fx, _map.get_node("PlayerStarts").get_index())
 	Grid.initialize_grid(_map.get_node("Seabed"))
 	_load_terrain(stage_id)
 	_load_markers()
@@ -70,11 +65,11 @@ func start(stage_id: int) -> void:
 	GameManager.pearl_collected.connect(_pearl_collected)
 	_hud_connections = [GameManager.pearl_count_changed, GameManager.exit_progress_changed,
 		GameManager.timer_updated, GameManager.pressure_plate_activated, GameManager.key_collected,
-		GameManager.gate_opened]
+		GameManager.gate_opened, GameManager.key_expired, GameManager.ability_used, GameManager.game_state_changed]
 	for event in _hud_connections:
 		event.connect(_refresh_hud)
-	GameManager.player_respawned.connect(_respawned)
 	GameManager.begin_stage(stage_id, stage_durations[stage_id - 1], patrol)
+	display.begin()
 	_refresh_hud()
 
 
@@ -83,28 +78,59 @@ func _exit_tree() -> void:
 		event.disconnect(_refresh_hud)
 	if GameManager.pearl_collected.is_connected(_pearl_collected):
 		GameManager.pearl_collected.disconnect(_pearl_collected)
-		GameManager.player_respawned.disconnect(_respawned)
 
 
 func _load_terrain(stage_id: int) -> void:
-	var seabed := _map.get_node("Seabed") as TileMapLayer
-	for cell in seabed.get_used_cells():
-		var wall := seabed.get_cell_atlas_coords(cell).y == 1
-		if stage_id == 4:
-			wall = TRENCH_TERRAIN[cell.y][cell.x] == "#"
-		if wall:
+	var bed := _map.get_node("Seabed") as TileMapLayer
+	var details := _map.get_node("ReefDetails") as TileMapLayer
+	for cell in bed.get_used_cells():
+		var tile := bed.get_cell_tile_data(cell)
+		# Use the painted surface, including the full-board trench atlas.
+		# Unknown or missing ground never grants passage.
+		if not tile or tile.get_custom_data("surface") != "sand":
 			Grid.set_cell_type(cell, Constants.Cell.WALL)
-	var reef := _map.get_node("ReefDetails") as TileMapLayer
-	for cell in reef.get_used_cells():
-		var tile := reef.get_cell_atlas_coords(cell)
-		var solid := tile.x == 5 or (stage_id == 2 and tile.x <= 3)
-		if solid and Grid.is_walkable(cell):
+			continue
+		# The first three biomes use corner terrains. A ridge across both
+		# corners closes an edge, even when the next tile is another pool.
+		if stage_id < 4 and tile.terrain_set != -1:
+			var tl := tile.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER) == 1
+			var tr := tile.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER) == 1
+			var bl := tile.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER) == 1
+			var br := tile.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER) == 1
+			if tl and tr and bl and br:
+				# A sealed decorative pool, cut off on all four sides.
+				Grid.set_cell_type(cell, Constants.Cell.WALL)
+				continue
+			if tr and br:
+				Grid.close_edge(cell, cell + Vector2i.RIGHT)
+			if bl and br:
+				Grid.close_edge(cell, cell + Vector2i.DOWN)
+	for cell in details.get_used_cells():
+		var detail := details.get_cell_tile_data(cell)
+		if detail and detail.get_custom_data("surface") == "pebbles" and Grid.is_walkable(cell):
 			Grid.set_cell_type(cell, Constants.Cell.OBSTACLE)
-	for child in stage.get_children():
-		if child is TextureRect and child.name.begins_with("Coral"):
-			var cell := _control_cell(child)
-			if Grid.is_walkable(cell):
-				Grid.set_cell_type(cell, Constants.Cell.OBSTACLE)
+	if stage_id < 4:
+		_draw_shoreline(bed, stage_id)
+
+
+func _draw_shoreline(bed: TileMapLayer, stage_id: int) -> void:
+	# A tiny texture built once per level. G/B mark closed seams between
+	# water cells, A distinguishes pebbles. The trench already has exact banks.
+	var lanes := Image.create(Grid.bounds.size.x, Grid.bounds.size.y, false, Image.FORMAT_RGBA8)
+	for cell in bed.get_used_cells():
+		var stone := Grid.get_cell_type(cell) == Constants.Cell.OBSTACLE
+		var closed_right := Grid.is_walkable(cell + Vector2i.RIGHT) and not Grid.can_step(cell, cell + Vector2i.RIGHT)
+		var closed_left := Grid.is_walkable(cell + Vector2i.LEFT) and not Grid.can_step(cell, cell + Vector2i.LEFT)
+		lanes.set_pixelv(cell - Grid.bounds.position, Color(
+			float(Grid.is_walkable(cell) or stone), float(closed_right and Grid.is_walkable(cell)),
+			float(closed_left and Grid.is_walkable(cell)), float(not stone)))
+	var shoreline := ShaderMaterial.new()
+	shoreline.shader = preload("res://gameplay/reef_edges.gdshader")
+	shoreline.set_shader_parameter("lanes", ImageTexture.create_from_image(lanes))
+	shoreline.set_shader_parameter("board_origin", bed.global_position)
+	shoreline.set_shader_parameter("step_size", bed.global_scale * Vector2(Grid.tile_size))
+	shoreline.set_shader_parameter("rim", [Color("#faebae"), Color("#ffd690"), Color("#c6d3ff")][stage_id-1])
+	bed.material = shoreline
 
 
 func _load_markers() -> void:
@@ -119,14 +145,28 @@ func _load_markers() -> void:
 		var pearl_id := String(marker.name)
 		Grid.pearls[pearl_id] = Grid.world_to_grid(marker.global_position)
 		_pearl_views[pearl_id] = marker.get_node("Pearl")
-	Grid.exit = _control_cell(stage.get_node("ExitBeacon"))
-	if stage.has_node("Gate"):
-		Grid.gate_cells[_control_cell(stage.get_node("Gate"))] = false
-		Grid.plate = _control_cell(stage.get_node("PressurePad"))
-		Grid.key = _control_cell(stage.get_node("KeyToken"))
+		if stage.name == "Stage2" and pearl_id in GameManager.TWIN_PEARLS:
+			_pearl_views[pearl_id].self_modulate = Color("#ffcc53")
+	Grid.exit = _control_cell(board.get_node("ExitBeacon"))
+	for suffix in ["", "2"]:
+		var door := board.get_node_or_null("Gate" + suffix) as TextureRect
+		if door == null:
+			continue
+		var pad := board.get_node("PressurePad" + suffix) as TextureRect
+		var token := board.get_node("KeyToken" + suffix) as TextureRect
+		var cell := _control_cell(door)
+		Grid.add_gate(cell, _control_cell(token), _control_cell(pad))
+		_puzzles.append({"cell": cell, "door": door, "pad": pad, "token": token})
 
 
 func _process(_delta: float) -> void:
+	var flags := Vector2i(int(GameManager.ability_active(1)), int(GameManager.ability_active(2)))
+	if flags != _powers_active:
+		_powers_active = flags
+		_refresh_hud()
+	else:
+		hud.update_skills()
+		display.update_powers()
 	if _shark and GameManager.shark and GameManager.current_stage == 4:
 		_shark.global_position = Grid.local_to_world(GameManager.shark.position)
 		var heading := GameManager.shark.heading
@@ -148,7 +188,8 @@ func _label(path: String) -> Label:
 	return stage.get_node(path)
 
 
-func _pearl_collected(pearl_id: String, _player_id: int) -> void:
+func _pearl_collected(pearl_id: String, player_id: int) -> void:
+	hud.pickup(player_id)
 	var view := _pearl_views[pearl_id]
 	var animation := view.create_tween().set_parallel()
 	animation.tween_property(view, "scale", view.scale * 1.6, 0.18)
@@ -156,44 +197,17 @@ func _pearl_collected(pearl_id: String, _player_id: int) -> void:
 	animation.chain().tween_callback(view.hide)
 
 
-func _respawned(player_id: int) -> void:
-	_caught = player_id
-	_penalty_message_until = GameManager.remaining - 3.5
-	_refresh_hud()
-
-
 func _refresh_hud(_value: Variant = null) -> void:
-	var count := GameManager.collected.size()
-	var crew := GameManager.at_exit.size()
-	_label("Info/Target").text = "Team pearls: %d/%d" % [count, Constants.PEARLS_REQUIRED]
-	_label("Info/Crew").text = "Crew at exit: %d/2" % crew
+	if not GameManager.current_stage:
+		return
+	hud.refresh()
 	_label("SharedClock/Time").text = GameManager.time_text()
-	var my_id := NetworkManager.get_local_player_id()  # 0 in local mode
-	for player_id in Constants.PLAYER_IDS:
-		var control := "WASD" if player_id == 1 else "Arrows"
-		if my_id != 0:
-			control = "You" if player_id == my_id else "Partner"
-		var status := "At exit" if player_id in GameManager.at_exit else control
-		_label("Info/P%d" % player_id).text = "P%d · %s" % [player_id, status]
-	(stage.get_node("ExitBeacon") as Control).modulate.a = 1.0 if GameManager.exit_active() else 0.45
-	var hint := _route_hint
-	if stage.has_node("Gate"):
-		var gate_closed := Grid.gate_cells.values().has(false)
-		(stage.get_node("Gate") as Control).modulate.a = 1.0 if gate_closed else 0.22
-		(stage.get_node("KeyToken") as Control).visible = Grid.key != Constants.NO_CELL
-		(stage.get_node("PressurePad") as Control).modulate.a = 1.0 if GameManager.plate_holder != 0 else 0.65
-		if not gate_closed:
-			hint = "Gate open. Watch the shark in the crossing." if _shark else "Gate open for both divers."
-		elif my_id != 0 and GameManager.key_holder == my_id:
-			hint = "You have the key. When your partner is on the plate, press E at the gate."
-		elif my_id != 0 and GameManager.key_holder != 0:
-			hint = "Your partner has the key. Sit on the pressure plate until the gate opens."
-		elif GameManager.key_holder != 0:
-			hint = "P%d has the key. Partner: hold the plate. Key holder: press E at the gate." % GameManager.key_holder
-		else:
-			hint = "Find the shell key. Have the other fish hold the pressure plate."
-	if _caught != 0 and GameManager.remaining > _penalty_message_until:
-		hint = "Shark sent P%d back. %s seconds lost." % [_caught, str(shark_penalty_seconds)]
-	if crew == 1:
-		hint = "Waiting for your partner."
-	_label("Info/Routes").text = hint
+	(board.get_node("ExitBeacon") as Control).modulate.a = 1.0 if GameManager.exit_active() else 0.45
+	for puzzle in _puzzles:
+		var active: bool = puzzle.cell == Grid.active_gate
+		puzzle.door.visible = not Grid.gate_cells[puzzle.cell]
+		puzzle.door.modulate = Color.WHITE if active else Color("#98a6cf")
+		puzzle.token.visible = active and Grid.key != Constants.NO_CELL
+		puzzle.pad.visible = active
+		puzzle.pad.modulate.a = 1.0 if GameManager.plate_holder != 0 else 0.82
+	display.refresh()
