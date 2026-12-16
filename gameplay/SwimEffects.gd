@@ -17,11 +17,11 @@ var _bite_at := -1.0
 func _ready() -> void:
 	GameManager.gate_opened.connect(_open)
 	GameManager.ability_used.connect(_power)
-	GameManager.player_respawned.connect(_hit)
+	GameManager.game_over.connect(_hit)
 
 
 func _hit(_id: int) -> void:
-	if GameManager.current_stage == 4 and GameManager.shark:
+	if GameManager.cause == "shark":
 		_impact = GameManager.shark.position
 		_bite_at = t
 		queue_redraw()
@@ -38,7 +38,7 @@ func _power(id: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_running():
+	if not GameManager.is_running() and GameManager.caught == 0:
 		return
 	t += delta
 	if motion and GameManager.ability_active(1):

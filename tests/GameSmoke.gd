@@ -56,7 +56,7 @@ func _run() -> void:
 	_press("Home/HowTo")
 	_check(app.screen.name == "HowToPlay", "How to Play opens")
 	for stage in [3,4]:
-		_check(app.screen.get_node("Steps/Reefs/Stage%d/Route" % stage).text.contains("presses E"),
+		_check(app.screen.get_node("Steps/Reefs/Stage%d/Route" % stage).text.contains(" E "),
 			"gate interaction explained for stage %d" % stage)
 	_press("Steps/Crew/Menu")
 	_press("Home/Settings")
@@ -102,9 +102,12 @@ func _run() -> void:
 		_check_tile_map(stage_id)
 		_check_views()
 		_check(GameManager.ability_left == {1: 0.0, 2: 0.0} and GameManager.pearl_owners.is_empty(), "new stage clears personal data")
-		_check_routes(stage_id)
 		for cell in GameManager.tide.vents:
 			_check(Grid.is_walkable(cell) and not Grid.pearls.values().has(cell), "vortex is on a clear water lane")
+		_check_danger_layout(stage_id)
+		if stage_id in [2,3]:
+			await _lose_and_retry(stage_id, "hook" if stage_id == 2 else "puffer")
+		_check_routes(stage_id)
 		if stage_id == 2:
 			_check_currents()
 		if stage_id == 3:
@@ -117,7 +120,9 @@ func _run() -> void:
 		if stage_id >= 3:
 			_check_puzzle()
 		if stage_id == 4:
-			_check_shark()
+			var before := GameManager.shark.position
+			GameManager.advance(0.1)
+			_check(GameManager.shark.position != before, "shark patrol advances")
 		if stage_id == 2:
 			_check(_go(1, Grid.pearls["Pearl3"]), "reach upper synchronized pearl")
 			_check(Grid.pearls.has("Pearl3") and Grid.pearls.has("Pearl4"), "one fish alone cannot score the pair")
@@ -222,15 +227,7 @@ func _run() -> void:
 	_check(AIService.get_gameplay_context() == GameManager.snapshot(), "Role 4 context matches state")
 	var state := GameManager.snapshot()
 	_check(state.players.size() == 2 and state.gates.size() == 1, "snapshot has both divers and gate")
-	for i in 3:
-		# Put alternating fish directly in the moving shark's path, then run collision detection.
-		Grid.players[1+i%2] = Vector2i(12,5)
-		GameManager.advance(DT)
-		_check(GameManager.hearts == 2-i, "shark bites consume one shared heart")
-	_check(GameManager.state == GameManager.State.GAME_OVER and GameManager.remaining > 75, "three bites end the round before zero")
-	await get_tree().process_frame
-	_check(app.screen.get_node(SUMMARY+"Reason").text.contains("THREE SHARK BITES"), "loss reason matches hearts")
-	_press(SUMMARY + "Again")
+	await _lose_and_retry(4, "shark")
 	_check_fresh_trench()
 	_press("Pause")
 	_press("Center/Card/Actions/AllStages", app.pause_menu)
@@ -429,7 +426,7 @@ func _check_abilities(local: Node) -> void:
 
 
 func _check_fresh_trench() -> void:
-	_check(GameManager.hearts == 3 and app.screen.has_node("TeamHearts"), "new attempt restores three visible hearts")
+	_check(not app.screen.has_node("TeamHearts") and GameManager.caught == 0, "clean start, no lives system")
 	_check(GameManager.is_running() and GameManager.remaining == 90.0, "restart restores countdown")
 	_check(Grid.players == Grid.starts and Grid.pearls.size() == 5 and GameManager.collected.is_empty(),
 		"restart restores fish and pearls")
@@ -535,38 +532,82 @@ func _check_puzzle() -> void:
 		_check(Grid.active_gate == Constants.NO_CELL and Grid.key == Constants.NO_CELL, "no more locks or keys")
 
 
-func _check_shark() -> void:
-	var previous := GameManager.shark.position
-	GameManager.advance(0.1)
-	_check(GameManager.shark.position != previous, "shark patrol advances")
-	_check(_go(1, Vector2i(10, 5)), "approach the shark crossing")
-	while GameManager.shark.heading.x > 0.0 or GameManager.shark.position.x < Grid.grid_to_local(Vector2i(12, 5)).x:
-		GameManager.advance(DT)
-	var time := GameManager.remaining
-	_check(GameManager.request_move(1, Vector2i.RIGHT), "enter patrol lane")
-	for i in 380:
-		GameManager.advance(DT)
-		if Grid.players[1] == Grid.starts[1] and not GameManager.is_swimming(1):
+func _check_danger_layout(stage_id: int) -> void:
+	var d := GameManager.danger
+	_check((stage_id > 1) == (d.hooks.size() > 0), "hook difficulty starts in stage 2")
+	_check((stage_id > 2) == (d.puffer_start != Vector2i.ZERO), "puffer difficulty starts in stage 3")
+	for hook: Vector2i in d.hooks:
+		_check(Grid.is_walkable(hook) and not Grid.starts.values().has(hook) and not Grid.pearls.values().has(hook)
+			and hook != Grid.exit and not GameManager.tide.vents.has(hook), "clear hook lane")
+		var time := fposmod(-float(d.hooks[hook]),d.cycle)
+		var at := Grid.grid_to_local(hook)
+		_check(d.contact(at,at,time,time+1.49).is_empty(), "warning is harmless")
+		_check(d.contact(at,at,time+1.50,time+1.51).get("kind") == "hook","danger on landing")
+		_check(d.contact(at,at,time+3.6,time+3.61).is_empty(),"hook clears")
+		_check(d.contact(at-Vector2(0,64),at-Vector2(0,64),time+1.6,time+1.61).is_empty(), "line is harmless")
+	if d.puffer_start != Vector2i.ZERO:
+		for i in 2:
+			var tile := d.puffer_start + Vector2i.RIGHT*i
+			_check(Grid.can_step(tile,tile+Vector2i.RIGHT), "puffer path is open water")
+		var here := d.puffer_position(0.0)
+		_check(d.contact(here,here,0,0.02).is_empty(), "small puffer is safe")
+
+
+func _lose_and_retry(stage_id: int, cause: String) -> void:
+	var won: int = app.save.cleared_in_order
+	var d := GameManager.danger
+	var slot := 2 if stage_id == 3 else 1
+	match cause:
+		"hook":
+			Grid.players[slot] = Vector2i(7,3)
+			GameManager.advance(1.45)
+			_check(GameManager.is_running(), "hook shadow does not kill")
+			_press("Pause")
+			GameManager.advance(0.8)
+			_check(is_equal_approx(GameManager.tide.age,1.45), "pausing freezes warning")
+			_press("Center/Card/Actions/Continue",app.pause_menu)
+			GameManager.advance(0.09)
+		"puffer":
+			GameManager.advance(d.puff_cycle-1.8)
+			Grid.players[slot] = Grid.local_to_grid(d.puffer_position(GameManager.tide.age))
+			GameManager.advance(DT)
+		"shark":
+			Grid.players[slot] = Grid.local_to_grid(GameManager.shark.position)
+			GameManager.advance(DT)
+	_check(GameManager.state == GameManager.State.GAME_OVER and GameManager.remaining > 75, "one contact ends the team attempt")
+	_check(GameManager.cause == cause and GameManager.snapshot().caught == slot, "authoritative victim and reason")
+	_check(not GameManager.request_move(3-slot, Vector2i.LEFT), "partner input frozen after fatal contact")
+	_check(app.save.cleared_in_order == won, "loss cannot unlock another stage")
+	await get_tree().create_timer(1.21).timeout
+	var why := str(app.screen.get_node(SUMMARY+"Reason").text)
+	_check(why.contains(["","", "hooked", "spikes", "shark"][stage_id]), "result explains the loss")
+	_press(SUMMARY + "Again")
+	_check(GameManager.current_stage == stage_id and Grid.players == Grid.starts and Grid.pearls.size()==5
+		and GameManager.collected.is_empty() and not Grid.gate_cells.values().has(true)
+		and GameManager.caught==0 and GameManager.remaining==90.0, "both restart only this stage")
+
+
+func _hazardous(cell: Vector2i) -> bool:
+	var d := GameManager.danger
+	return d.hooks.has(cell) or (d.puffer_start != Vector2i.ZERO and cell.y == d.puffer_start.y
+		and cell.x >= d.puffer_start.x and cell.x <= d.puffer_start.x + 2)
+
+
+func _open_window(steps: Array[Vector2i]) -> bool:
+	var d := GameManager.danger
+	var lead := 0.0
+	for tile in steps:
+		if not _hazardous(tile):
 			break
-	_check(Grid.players[1] == Grid.starts[1], "shark contact returns affected fish to safe spawn")
-	_check(GameManager.hearts == 2, "one bite removed one team heart")
-	_check(time - GameManager.remaining >= 3.0, "shark applies configured time penalty")
-	_check(Grid.players[2] != Grid.starts[2] and not Grid.gate_cells.values().has(false), "shark preserves partner and gate state")
-	var display = app.level.display
-	var sea = app.level.board
-	var chomp = app.get_node("Sound/Chomp")
-	_check(chomp.playing and chomp.stream.resource_path.ends_with("/cartoon_chomp.wav"), "one cartoon bite sound on contact")
-	_check(display.impact_age == 0 and sea.canvas_transform != Transform2D.IDENTITY, "a bite shakes the shared board")
-	var cells := Grid.players.duplicate()
-	var time_after_bite := GameManager.remaining
-	display._process(0.34)
-	_check(sea.canvas_transform == Transform2D.IDENTITY, "camera returns to center")
-	_check(Grid.players == cells and GameManager.remaining == time_after_bite, "shake cannot move players or change the clock")
-	display.animate = false
-	display.bite()
-	_check(sea.canvas_transform == Transform2D.IDENTITY, "motion setting disables shake")
-	display.animate = true
-	display._process(0.7)
+		for k in 24:
+			var t := GameManager.tide.age + lead + k*DT
+			if d.hooks.has(tile):
+				if d.hook_down(d.hook_phase(tile,t)):
+					return false
+			elif d.spiky(t):
+				return false
+		lead += ceili(Constants.SWIM_SECONDS / DT) * DT
+	return true
 
 
 func _go(id: int, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) -> bool:
@@ -583,6 +624,11 @@ func _go(id: int, destination: Vector2i, avoid: Vector2i = Constants.NO_CELL) ->
 				print("No safe route to ", destination, " from ", Grid.players[id], " using ", steps)
 				return false
 	for next in steps:
+		if _hazardous(next):
+			for wait in 400:
+				if _open_window(steps.slice(steps.find(next))):
+					break
+				GameManager.advance(DT)
 		if GameManager.tide.vents.has(next):
 			for wait in 300:
 				if GameManager.tide.phase(next) < GameManager.tide.calm - 0.45:
@@ -631,7 +677,7 @@ func _route(origin: Vector2i, destination: Vector2i, avoid: Vector2i = Constants
 
 func _safe_route(origin: Vector2i, steps: Array[Vector2i]) -> bool:
 	var live := GameManager.shark
-	var prediction := Patrol.new(live.points, live.speed, live.radius, live.penalty_seconds)
+	var prediction := Patrol.new(live.points, live.speed, live.radius)
 	prediction.position = live.position
 	prediction.target = live.target
 	prediction.direction = live.direction

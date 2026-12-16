@@ -10,7 +10,7 @@ const FIELDS := [
 	{Vector2i(4,4): 0.3, Vector2i(4,6): 2.5, Vector2i(8,3): 1.4,
 		Vector2i(10,8): 3.7, Vector2i(12,6): 1.2, Vector2i(16,2): 2.4, Vector2i(16,8): 0.3},
 	{Vector2i(4,1): 3.1, Vector2i(3,4): 1.6, Vector2i(3,8): 0.7,
-		Vector2i(14,1): 2.5, Vector2i(14,9): 0.6, Vector2i(18,3): 2.3}
+		Vector2i(13,1): 2.5, Vector2i(14,9): 0.6, Vector2i(18,3): 2.3}
 ]
 var vents: Dictionary = {}
 var age := 0.0

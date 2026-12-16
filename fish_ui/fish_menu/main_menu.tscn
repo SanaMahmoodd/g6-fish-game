@@ -1,78 +1,66 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d43n2tth5xc1"]
 
-[ext_resource type="PackedScene" path="res://fish_ui/fish_menu/exit_confirmation.tscn" id="exit_confirmation"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/exit_game.svg" id="exit_icon"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/book.svg" id="book"]
-
+[ext_resource type="Texture2D" uid="uid://davpcpc6hc1ii" path="res://fish_ui/fish_menu/assets/arrow.svg" id="arrow"]
+[ext_resource type="Texture2D" uid="uid://cc4840wylb7sl" path="res://fish_ui/fish_menu/swimmers/empty_reef.png" id="art"]
+[ext_resource type="FontFile" uid="uid://vrpi758v7ksf" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
+[ext_resource type="Texture2D" uid="uid://cwfv2ggiocfgp" path="res://fish_ui/fish_menu/assets/book.svg" id="book"]
 [ext_resource type="PackedScene" path="res://fish_ui/fish_menu/bubbles.tscn" id="bubbles"]
-
 [ext_resource type="PackedScene" path="res://fish_ui/fish_menu/settings.tscn" id="dialog"]
-
-[ext_resource type="Theme" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/swimmers/empty_reef.png" id="art"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/play.svg" id="play"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/tune.svg" id="tune"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/players.svg" id="players"]
-
-[ext_resource type="Texture2D" path="res://fish_ui/fish_menu/assets/arrow.svg" id="arrow"]
-
-[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
-
-[ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuestGlint.ttf" id="glint"]
-
+[ext_resource type="PackedScene" path="res://fish_ui/fish_menu/exit_confirmation.tscn" id="exit_confirmation"]
+[ext_resource type="Texture2D" uid="uid://sbqx2fclds6p" path="res://fish_ui/fish_menu/assets/exit_game.svg" id="exit_icon"]
+[ext_resource type="FontFile" uid="uid://bhwhnlfde5f4b" path="res://fish_ui/fish_menu/assets/PearlQuestGlint.ttf" id="glint"]
+[ext_resource type="Texture2D" uid="uid://ds7gh5ok7tiyp" path="res://fish_ui/fish_menu/assets/play.svg" id="play"]
+[ext_resource type="Texture2D" uid="uid://bmoyi8rih1jux" path="res://fish_ui/fish_menu/assets/players.svg" id="players"]
 [ext_resource type="PackedScene" path="res://fish_ui/fish_menu/swimmers/menu_school.tscn" id="school"]
+[ext_resource type="Theme" uid="uid://bvttumoc5nhns" path="res://fish_ui/fish_menu/menu_theme.tres" id="theme"]
+[ext_resource type="Texture2D" uid="uid://d10aoic52wcm4" path="res://fish_ui/fish_menu/assets/tune.svg" id="tune"]
 
 [sub_resource type="FontVariation" id="Tracking"]
 base_font = ExtResource("bold")
-spacing_glyph = 3.0
+spacing_glyph = 3
 
 [sub_resource type="StyleBoxFlat" id="KeyHint"]
-bg_color = Color(0.028, 0.144, 0.172, 0.92)
 content_margin_left = 11.0
-content_margin_right = 11.0
 content_margin_top = 7.0
+content_margin_right = 11.0
 content_margin_bottom = 7.0
+bg_color = Color(0.028, 0.144, 0.172, 0.92)
 border_width_left = 1
-border_width_right = 1
 border_width_top = 1
+border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.43, 0.64, 0.6, 0.85)
 corner_radius_top_left = 11
 corner_radius_top_right = 11
-corner_radius_bottom_left = 11
 corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
 
 [sub_resource type="StyleBoxFlat" id="Keycap"]
-bg_color = Color(0.76, 0.90, 0.83, 1)
-border_color = Color(0.43, 0.66, 0.60, 1)
-border_width_bottom = 2
 content_margin_left = 7.0
-content_margin_right = 7.0
 content_margin_top = 1.0
+content_margin_right = 7.0
 content_margin_bottom = 3.0
+bg_color = Color(0.76, 0.9, 0.83, 1)
+border_width_bottom = 2
+border_color = Color(0.43, 0.66, 0.6, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
-corner_radius_bottom_left = 5
 corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=995051499]
+texture_filter = 2
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture_filter = 2
 theme = ExtResource("theme")
 
-[node name="Reef" type="TextureRect" parent="."]
+[node name="Reef" type="TextureRect" parent="." unique_id=1765269472]
 unique_name_in_owner = true
-anchors_preset = 15
+layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -82,21 +70,21 @@ texture = ExtResource("art")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="MenuFish" parent="Reef" instance=ExtResource("school")]
+[node name="MenuFish" parent="Reef" unique_id=230774 instance=ExtResource("school")]
 
-[node name="Bubbles" parent="." instance=ExtResource("bubbles")]
+[node name="Bubbles" parent="." unique_id=388083131 instance=ExtResource("bubbles")]
 
-[node name="Home" type="Control" parent="."]
+[node name="Home" type="Control" parent="." unique_id=410832627]
 unique_name_in_owner = true
+anchors_preset = 0
 offset_left = 82.0
 offset_top = 113.0
 offset_right = 432.0
 offset_bottom = 602.0
 mouse_filter = 2
 
-[node name="Players" type="TextureRect" parent="Home"]
-offset_left = 0.0
-offset_top = 0.0
+[node name="Players" type="TextureRect" parent="Home" unique_id=1253992019]
+layout_mode = 0
 offset_right = 23.0
 offset_bottom = 23.0
 mouse_filter = 2
@@ -104,90 +92,103 @@ texture = ExtResource("players")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Mode" type="Label" parent="Home"]
+[node name="Mode" type="Label" parent="Home" unique_id=657508474]
+layout_mode = 0
 offset_left = 32.0
-offset_top = 0.0
 offset_right = 254.0
 offset_bottom = 23.0
-text = "MULTIPLAYER"
-vertical_alignment = 1
+theme_override_colors/font_color = Color(0.77255, 0.92157, 0.8549, 1)
 theme_override_fonts/font = SubResource("Tracking")
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.77255, 0.92157, 0.8549, 1)
+text = "MULTIPLAYER"
+vertical_alignment = 1
 
-[node name="Wordmark" type="Label" parent="Home"]
+[node name="Wordmark" type="Label" parent="Home" unique_id=1185612482]
+layout_mode = 0
 offset_left = -4.0
 offset_top = 27.0
 offset_right = 348.0
 offset_bottom = 142.0
-mouse_filter = 2
-theme_override_fonts/font = ExtResource("bold")
-theme_override_font_sizes/font_size = 117
 theme_override_colors/font_color = Color(0.45, 0.91, 0.82, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.21, 1)
 theme_override_colors/font_shadow_color = Color(0.04, 0.31, 0.38, 1)
-theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.21, 1)
 theme_override_constants/shadow_offset_x = 3
 theme_override_constants/shadow_offset_y = 9
+theme_override_constants/outline_size = 6
 theme_override_constants/shadow_outline_size = 5
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 117
+text = "PEARL"
 vertical_alignment = 1
-text = "FISH"
 
-[node name="LetterHighlight" type="Label" parent="Home/Wordmark"]
+[node name="LetterHighlight" type="Label" parent="Home/Wordmark" unique_id=786415239]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
-accessibility_mode = 2
-vertical_alignment = 1
+offset_left = -2.0
+offset_top = -1.0
+offset_right = -2.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.89, 1, 0.93, 1)
 theme_override_fonts/font = ExtResource("glint")
 theme_override_font_sizes/font_size = 117
-theme_override_colors/font_color = Color(0.89, 1.0, 0.93, 1)
-text = "FISH"
+text = "PEARL"
+vertical_alignment = 1
 
-[node name="WordmarkGame" type="Label" parent="Home"]
-offset_left = -4.0
-offset_top = 117.0
-offset_right = 348.0
-offset_bottom = 232.0
-mouse_filter = 2
-theme_override_fonts/font = ExtResource("bold")
-theme_override_font_sizes/font_size = 108
+[node name="WordmarkGame" type="Label" parent="Home" unique_id=1977302489]
+layout_mode = 0
+offset_left = -8.0
+offset_top = 135.0
+offset_right = 362.0
+offset_bottom = 250.0
 theme_override_colors/font_color = Color(1, 0.69, 0.32, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.21, 1)
 theme_override_colors/font_shadow_color = Color(0.44, 0.22, 0.13, 1)
-theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0.04, 0.17, 0.21, 1)
 theme_override_constants/shadow_offset_x = 3
 theme_override_constants/shadow_offset_y = 9
+theme_override_constants/outline_size = 6
 theme_override_constants/shadow_outline_size = 5
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 108
+text = "QUEST"
 vertical_alignment = 1
-text = "GAME"
 
-[node name="LetterHighlight" type="Label" parent="Home/WordmarkGame"]
+[node name="LetterHighlight" type="Label" parent="Home/WordmarkGame" unique_id=1530990260]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
-accessibility_mode = 2
-vertical_alignment = 1
+offset_left = 2.0
+offset_top = 4.0
+offset_right = 2.0
+offset_bottom = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.77, 1)
 theme_override_fonts/font = ExtResource("glint")
 theme_override_font_sizes/font_size = 108
-theme_override_colors/font_color = Color(1, 0.96, 0.77, 1)
-text = "GAME"
+text = "QUEST"
+vertical_alignment = 1
 
-[node name="Play" type="Button" parent="Home"]
+[node name="Play" type="Button" parent="Home" unique_id=976324272]
 unique_name_in_owner = true
-offset_left = 0.0
+layout_mode = 0
 offset_top = 264.0
 offset_right = 254.0
 offset_bottom = 320.0
-alignment = 0
 focus_neighbor_top = NodePath("../ExitGame")
 focus_neighbor_bottom = NodePath("../Settings")
-theme_type_variation = &"PlayButton"
 mouse_default_cursor_shape = 2
+theme_type_variation = &"PlayButton"
 text = "Play"
 icon = ExtResource("play")
+alignment = 0
 
-[node name="Arrow" type="TextureRect" parent="Home/Play"]
+[node name="Arrow" type="TextureRect" parent="Home/Play" unique_id=20331404]
+layout_mode = 0
 offset_left = 210.0
 offset_top = 16.0
 offset_right = 233.0
@@ -197,45 +198,46 @@ texture = ExtResource("arrow")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Settings" type="Button" parent="Home"]
+[node name="Settings" type="Button" parent="Home" unique_id=275965731]
 unique_name_in_owner = true
-offset_left = 0.0
+layout_mode = 0
 offset_top = 334.0
 offset_right = 254.0
 offset_bottom = 383.0
-alignment = 0
 focus_neighbor_top = NodePath("../Play")
 focus_neighbor_bottom = NodePath("../HowTo")
 mouse_default_cursor_shape = 2
 text = "Settings"
 icon = ExtResource("tune")
+alignment = 0
 
-[node name="HowTo" type="Button" parent="Home"]
-offset_left = 0.0
+[node name="HowTo" type="Button" parent="Home" unique_id=115461879]
+layout_mode = 0
 offset_top = 393.0
 offset_right = 254.0
 offset_bottom = 436.0
-text = "How to play"
-alignment = 0
-mouse_default_cursor_shape = 2
 focus_neighbor_top = NodePath("../Settings")
 focus_neighbor_bottom = NodePath("../ExitGame")
+mouse_default_cursor_shape = 2
+text = "How to play"
 icon = ExtResource("book")
+alignment = 0
 
-[node name="ExitGame" type="Button" parent="Home"]
-offset_left = 0.0
+[node name="ExitGame" type="Button" parent="Home" unique_id=1625204214]
+layout_mode = 0
 offset_top = 446.0
 offset_right = 254.0
 offset_bottom = 489.0
-text = "Exit game"
-alignment = 0
-mouse_default_cursor_shape = 2
 focus_neighbor_top = NodePath("../HowTo")
 focus_neighbor_bottom = NodePath("../Play")
+mouse_default_cursor_shape = 2
+text = "Exit game"
 icon = ExtResource("exit_icon")
+alignment = 0
 
-[node name="KeyboardHelp" type="PanelContainer" parent="."]
+[node name="KeyboardHelp" type="PanelContainer" parent="." unique_id=1887670790]
 unique_name_in_owner = true
+layout_mode = 0
 offset_left = 82.0
 offset_top = 42.0
 offset_right = 336.0
@@ -243,86 +245,71 @@ offset_bottom = 83.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("KeyHint")
 
-[node name="Keys" type="HBoxContainer" parent="KeyboardHelp"]
-alignment = 1
+[node name="Keys" type="HBoxContainer" parent="KeyboardHelp" unique_id=1109208839]
+layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 15
-
-[node name="Navigation" type="HBoxContainer" parent="KeyboardHelp/Keys"]
 alignment = 1
+
+[node name="Navigation" type="HBoxContainer" parent="KeyboardHelp/Keys" unique_id=561737221]
+layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 7
+alignment = 1
 
-[node name="Key" type="Label" parent="KeyboardHelp/Keys/Navigation"]
+[node name="Key" type="Label" parent="KeyboardHelp/Keys/Navigation" unique_id=411132575]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.06, 0.23, 0.25, 1)
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("Keycap")
 text = "Tab"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Action" type="Label" parent="KeyboardHelp/Keys/Navigation" unique_id=136028022]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 15
+text = "Navigate"
+vertical_alignment = 1
+
+[node name="Selection" type="HBoxContainer" parent="KeyboardHelp/Keys" unique_id=2104862425]
+layout_mode = 2
 mouse_filter = 2
-theme_override_styles/normal = SubResource("Keycap")
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="Key" type="Label" parent="KeyboardHelp/Keys/Selection" unique_id=1132297698]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.06, 0.23, 0.25, 1)
 theme_override_fonts/font = ExtResource("bold")
 theme_override_font_sizes/font_size = 14
-
-[node name="Action" type="Label" parent="KeyboardHelp/Keys/Navigation"]
-text = "Navigate"
-vertical_alignment = 1
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 15
-
-[node name="Selection" type="HBoxContainer" parent="KeyboardHelp/Keys"]
-alignment = 1
-mouse_filter = 2
-theme_override_constants/separation = 7
-
-[node name="Key" type="Label" parent="KeyboardHelp/Keys/Selection"]
+theme_override_styles/normal = SubResource("Keycap")
 text = "Enter"
 horizontal_alignment = 1
 vertical_alignment = 1
-mouse_filter = 2
-theme_override_styles/normal = SubResource("Keycap")
-theme_override_colors/font_color = Color(0.06, 0.23, 0.25, 1)
-theme_override_fonts/font = ExtResource("bold")
-theme_override_font_sizes/font_size = 14
 
-[node name="Action" type="Label" parent="KeyboardHelp/Keys/Selection"]
-text = "Select"
-vertical_alignment = 1
-mouse_filter = 2
+[node name="Action" type="Label" parent="KeyboardHelp/Keys/Selection" unique_id=320112393]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.96, 0.88, 1)
 theme_override_font_sizes/font_size = 15
+text = "Select"
+vertical_alignment = 1
 
-[node name="Shade" parent="." instance=ExtResource("dialog")]
+[node name="Shade" parent="." unique_id=932693686 instance=ExtResource("dialog")]
 visible = false
+layout_mode = 0
+anchors_preset = 0
 
-[node name="ExitConfirmation" parent="." instance=ExtResource("exit_confirmation")]
+[node name="ExitConfirmation" parent="." unique_id=1465062247 instance=ExtResource("exit_confirmation")]
 visible = false
-
-[connection signal="pressed" from="Home/Settings" to="Shade" method="show"]
+layout_mode = 0
+anchors_preset = 0
 
 [connection signal="pressed" from="Home/Settings" to="Home" method="hide"]
-
 [connection signal="pressed" from="Home/Settings" to="KeyboardHelp" method="hide"]
-
+[connection signal="pressed" from="Home/Settings" to="Shade" method="show"]
 [connection signal="pressed" from="Home/Settings" to="Shade/Modal/SettingsPage/Volume" method="grab_focus"]
-
-[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Shade" method="hide"]
-
-[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Home" method="show"]
-
-[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="KeyboardHelp" method="show"]
-
-[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Home/Settings" method="grab_focus"]
-
-[connection signal="toggled" from="Shade/Modal/SettingsPage/MotionRow/MotionToggle" to="Reef/MenuFish/Swim" method="set_active"]
-
-[connection signal="toggled" from="Shade/Modal/SettingsPage/MotionRow/MotionToggle" to="Bubbles" method="set_visible"]
-
-[connection signal="toggled" from="Shade/Modal/SettingsPage/MotionRow/MotionToggle" to="Bubbles/Mist" method="set_emitting"]
-
-[connection signal="toggled" from="Shade/Modal/SettingsPage/MotionRow/MotionToggle" to="Bubbles/ReefBubbles" method="set_emitting"]
-
 [connection signal="pressed" from="Home/ExitGame" to="ExitConfirmation" method="show"]
 [connection signal="pressed" from="Home/ExitGame" to="ExitConfirmation/Center/Card/Content/Actions/Stay" method="grab_focus"]
-[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="ExitConfirmation" method="hide"]
-[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="Home/ExitGame" method="grab_focus"]

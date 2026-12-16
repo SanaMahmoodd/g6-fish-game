@@ -65,6 +65,8 @@ func record_clear(stage: int, elapsed: float, orange := -1, blue := -1) -> void:
 	# Another instance on this PC might have set a faster record.
 	if last_save_ok:
 		load_from_disk()
+	if not can_enter(stage):
+		return
 	var previous := best_time(stage)
 	if previous < 0.0 or elapsed < previous:
 		_config.set_value(RECORDS, str(stage), elapsed)
@@ -80,7 +82,7 @@ func record_clear(stage: int, elapsed: float, orange := -1, blue := -1) -> void:
 
 
 func campaign() -> Dictionary:
-	# Only the host's stage records travel to the room. Preferences stay local.
+	# The room caps this count at the shared progress. Preferences stay local.
 	var result := {"cleared": cleared_in_order, "scores": []}
 	for id in range(1, STAGES + 1):
 		var section := "stage_%d" % id

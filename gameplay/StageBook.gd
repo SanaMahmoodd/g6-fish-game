@@ -119,7 +119,7 @@ static func render(root: Control, book: Dictionary, guest: bool, moving: bool) -
 			_lock(card)
 			card.get_node("Name").add_theme_color_override("font_color",Color("#c3d8dc"))
 			button.text = "Locked"
-			card.get_node("Route").text = "After stage %02d" % (id-1)
+			card.get_node("Route").text = "Clear stage %02d first" % (id-1)
 			button.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		elif done:
 			button.text = "Cleared" if guest else "Replay"
@@ -144,3 +144,24 @@ static func render(root: Control, book: Dictionary, guest: bool, moving: bool) -
 				tween.tween_property(card, "position:y", 168.0, 0.35)
 			else:
 				card.position.y = 168
+
+
+
+static func reveal(card: Panel, moving: bool) -> void:
+	var ribbon := _panel(card,"Unlock",Rect2(15,15,129,30),INK,GOLD,8)
+	var label := _caption(ribbon,"Title",Rect2(0,0,129,30),"UNLOCKED!",15,GOLD)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not moving:
+		return
+	_lock(card)
+	var glass := card.get_node("Lock") as Panel
+	glass.name = "Opening"
+	glass.pivot_offset = glass.size * 0.5
+	ribbon.modulate.a = 0.0
+	var tween := card.create_tween()
+	tween.tween_property(glass,"scale",Vector2.ONE * 1.04,0.17)
+	tween.set_parallel(true)
+	tween.tween_property(glass,"modulate:a",0.0,0.28)
+	tween.tween_property(glass,"scale",Vector2.ONE * 0.84,0.28)
+	tween.tween_property(ribbon,"modulate:a",1.0,0.27).set_delay(0.18)
+	tween.chain().tween_callback(glass.queue_free)

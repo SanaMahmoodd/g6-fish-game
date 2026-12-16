@@ -84,9 +84,9 @@ func setup(stage_id: int, animate: bool, victory := false) -> void:
 	if intro:
 		root.get_node("Stage").text = "%s CO-OP   /   STAGE %02d OF 04" % ["ONLINE" if NetworkManager.is_online_game() else "LOCAL", stage_id]
 		root.get_node("Title").text = title
-		var brief := ["", "Cross on green. Hold both golden pearls at the same time.",
-			"Press E at the gate within 7s of taking the key. Swap roles for gate two.",
-			"5s per key. Press E at the gate. Three shark bites end the dive."]
+		var brief := ["", "Dodge hooks. Cross on green. Hold both gold pearls together.",
+			"Avoid spikes. Hold the pad and use E within 7s. Swap roles.",
+			"Use E within 5s. One bite ends the dive for both of you."]
 		if stage_id > 1:
 			root.get_node("Goal").text = brief[stage_id - 1]
 		_reveal(root.get_node("Goal"), 0.14)

@@ -4,20 +4,18 @@ extends RefCounted
 var points: PackedVector2Array
 var speed: float
 var radius: float
-var penalty_seconds: float
 var position: Vector2
 var heading := Vector2.RIGHT
 var target := 1
 var direction := 1
 
 
-func _init(path: PackedVector2Array, pixels_per_second: float, hit_radius: float, penalty: float) -> void:
+func _init(path: PackedVector2Array, pixels_per_second: float, hit_radius: float) -> void:
 	for point in path:
 		if points.is_empty() or not points[-1].is_equal_approx(point):
 			points.append(point)
 	speed = pixels_per_second
 	radius = hit_radius
-	penalty_seconds = penalty
 	position = points[0] if not points.is_empty() else Vector2.ZERO
 
 

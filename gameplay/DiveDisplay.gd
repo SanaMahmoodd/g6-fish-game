@@ -73,15 +73,6 @@ func _header() -> void:
 	var clock: Panel = stage.get_node("SharedClock")
 	clock.position = Vector2(884,66)
 	clock.size = Vector2(162,44)
-	if surface.has_node("Shark"):
-		var lives := Control.new()
-		lives.name = "TeamHearts"
-		lives.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lives.position = Vector2(889, 28)
-		lives.size = Vector2(160, 30)
-		stage.add_child(lives)
-		lives.draw.connect(_draw_hearts.bind(lives))
-		GameManager.hearts_changed.connect(_hearts_changed.bind(lives))
 	clock.get_node("Time").add_theme_color_override("font_color",Color("#fff4db"))
 	clock.get_node("Time").add_theme_font_size_override("font_size",27)
 	var pause: Button = stage.get_node("Pause")
@@ -94,29 +85,6 @@ func _header() -> void:
 	pause.position = Vector2(1062,66)
 	pause.size = Vector2(54,44)
 	stage.get_node("Stages").hide()
-
-
-func _hearts_changed(_count: int, lives: Control) -> void:
-	lives.queue_redraw()
-
-
-func _draw_hearts(lives: Control) -> void:
-	lives.draw_string(Crew.FONT, Vector2(1,20), "TEAM", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffeac9"))
-	var rows := ["01100110","11111111","11111111","11111111","01111110","00111100","00011000"]
-	for j in GameManager.MAX_HEARTS:
-		var filled := j < GameManager.hearts
-		for y in rows.size():
-			for x in 8:
-				if rows[y][x] == "0":
-					continue
-				var ink := Color("#ff7168") if filled else Color("#375564")
-				if filled and x < 4 and y == 1:
-					ink = Color("#ffe5b5")
-				elif filled and y >= 4:
-					ink = Color("#e8475f")
-				var at := Vector2(59+34*j+3*x,4+3*y)
-				lives.draw_rect(Rect2(at+Vector2(0,3),Vector2(3,3)),Color("#051c2b"))
-				lives.draw_rect(Rect2(at,Vector2(3,3)),ink)
 
 
 func _make_pair() -> void:
@@ -255,7 +223,7 @@ func _process(delta: float) -> void:
 
 func _apply_impact() -> void:
 	var t := clampf(impact_age / SHAKE_SECONDS, 0.0, 1.0)
-	if not animate or t >= 1.0 or not GameManager.is_running():
+	if not animate or t >= 1.0 or GameManager.cause != "shark":
 		surface.canvas_transform = Transform2D.IDENTITY
 	else:
 		var force := (1.0-t)*(1.0-t)

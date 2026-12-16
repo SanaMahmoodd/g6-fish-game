@@ -17,7 +17,6 @@ const STAGES: Array[PackedScene] = [
 ])
 @export var trench_patrol: Array[Vector2i] = [Vector2i(11, 5), Vector2i(17, 5)]
 @export var shark_speed := 125.0
-@export var shark_penalty_seconds := 3.0
 
 var animate := true
 var display := preload("res://gameplay/DiveDisplay.gd").new()
@@ -56,7 +55,7 @@ func start(stage_id: int) -> void:
 		var points := PackedVector2Array()
 		for cell in trench_patrol:
 			points.append(Grid.grid_to_local(cell))
-		patrol = Patrol.new(points, shark_speed, float(Grid.tile_size.x) * 0.41, shark_penalty_seconds)
+		patrol = Patrol.new(points, shark_speed, float(Grid.tile_size.x) * 0.55)
 		var initial_cell := Grid.world_to_grid(_shark.global_position)
 		var initial := Grid.grid_to_local(initial_cell)
 		if patrol.points.size() >= 2 and Geometry2D.get_closest_point_to_segment(
@@ -69,6 +68,12 @@ func start(stage_id: int) -> void:
 	for event in _hud_connections:
 		event.connect(_refresh_hud)
 	GameManager.begin_stage(stage_id, stage_durations[stage_id - 1], patrol)
+	if stage_id > 1:
+		var danger_view := preload("res://gameplay/DangerView.gd").new()
+		danger_view.name = "ReefDanger"
+		danger_view.motion = animate
+		danger_view.z_index = 1
+		_map.add_child(danger_view)
 	display.begin()
 	_refresh_hud()
 
