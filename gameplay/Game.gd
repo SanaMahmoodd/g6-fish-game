@@ -25,6 +25,7 @@ const SETTINGS := "Shade/Modal/SettingsPage/"
 
 var save := Save.new()
 var _room_progress := 0
+var _just_opened := 0
 var _record_note := ""
 var screen: Control
 var level: Level
@@ -46,7 +47,6 @@ func _ready() -> void:
 	GameManager.gate_opened.connect(_on_gate)
 	GameManager.key_expired.connect(_sound.bind("Fizzle"))
 	GameManager.tide_hit.connect(_on_tide_hit)
-	GameManager.player_respawned.connect(_on_respawn)
 	GameManager.stage_completed.connect(_on_clear)
 	GameManager.game_over.connect(_on_over)
 	show_main_menu()
@@ -145,12 +145,13 @@ func _change_volume(value: float, setting: String) -> void:
 
 func _apply_audio() -> void:
 	($Sound/Music as AudioStreamPlayer).volume_linear = save.volume("music", 55.0) / 100.0
-	for cue in ["Touch", "Pearl", "Stage", "Complete", "End", "Boost", "Sonar", "View", "Key", "Chomp", "Tide", "Fizzle"]:
+	for cue in ["Touch", "Pearl", "Stage", "Complete", "End", "Boost", "Sonar", "View", "Key", "Chomp", "Tide", "Fizzle", "Reel", "Puff"]:
 		($Sound.get_node(cue) as AudioStreamPlayer).volume_linear = save.volume("effects", 65.0) / 100.0
 
 
 
 func show_lobby() -> void:
+	_just_opened = 0
 	GameManager.navigate(GameManager.State.LOBBY)
 	_replace(Lobby.instantiate())
 	_label(COLUMN + "Eyebrow/Mode").text = "MULTIPLAYER"
@@ -304,6 +305,7 @@ func _set_blue_name(value: String) -> void:
 
 
 func _leave_waiting_room() -> void:
+	_just_opened = 0
 	GameManager.navigate(GameManager.State.LOBBY)
 	_label(COLUMN + "Title").text = "Reef Lobby"
 	_label(COLUMN + "Intro").text = "Two divers share one keyboard."
@@ -324,9 +326,12 @@ func _set_ready(ready: bool) -> void:
 func show_stage_selection(host_book: Dictionary = {}) -> void:
 	GameManager.navigate(GameManager.State.STAGE_SELECTION)
 	_replace(Selector.instantiate())
-	var book := host_book if _is_guest() else save.campaign()
+	var book := host_book if NetworkManager.is_online_game() else save.campaign()
 	_room_progress = book.cleared
 	StageBook.render(screen, book, _is_guest(), save.motion_enabled())
+	if _just_opened == _room_progress + 1 and _just_opened <= Level.STAGES.size():
+		StageBook.reveal(screen.get_node("Card%d" % _just_opened),save.motion_enabled())
+	_just_opened = 0
 
 	if _is_guest():
 		_label("Section").text = "ONLINE CO-OP   /   HOST IS CHOOSING"
@@ -347,7 +352,7 @@ func show_stage_selection(host_book: Dictionary = {}) -> void:
 
 
 func _allowed(id: int) -> bool:
-	if _is_guest():
+	if NetworkManager.is_online_game():
 		return id >= 1 and id <= mini(Level.STAGES.size(), _room_progress + 1)
 	return save.can_enter(id)
 
@@ -467,19 +472,14 @@ func _on_tide_hit(_id: int, _cell: Vector2i) -> void:
 	_sound("Tide")
 
 
-func _on_respawn(_id: int) -> void:
-	if GameManager.current_stage != 4 or not is_instance_valid(level):
-		return
-	# A single impact can catch both divers in the same frame.
-	if level.display.impact_age < 0.08:
-		return
-	level.display.bite()
-	_sound("Chomp")
-
-
 func _on_clear(stage_id: int, elapsed: float) -> void:
 	var old_best := save.best_time(stage_id)
 	var first_clear := stage_id == _room_progress + 1
+	if first_clear:
+		_just_opened = stage_id + 1
+		_room_progress = stage_id
+		if NetworkManager.is_online_game() and multiplayer.is_server():
+			NetworkManager.partner_cleared = maxi(NetworkManager.partner_cleared,stage_id)
 	save.record_clear(stage_id, elapsed, GameManager.personal_count(1), GameManager.personal_count(2))
 	if not save.last_save_ok:
 		_record_note = "SAVE FAILED"
@@ -494,8 +494,23 @@ func _on_clear(stage_id: int, elapsed: float) -> void:
 
 
 func _on_over(_stage_id: int) -> void:
+	var round_id := GameManager.attempt
+	if GameManager.caught != 0 and is_instance_valid(level):
+		_button("Pause").disabled = true
+		if level.display.switcher:
+			level.display.switcher.disabled = true
+		match GameManager.cause:
+			"hook": _sound("Reel")
+			"puffer": _sound("Puff")
+			"shark":
+				_sound("Chomp")
+				level.display.bite()
+		var delay := GameManager.danger.CATCH_SECONDS if GameManager.cause == "hook" else 0.75
+		await get_tree().create_timer(delay).timeout
+		if GameManager.attempt != round_id or GameManager.state != GameManager.State.GAME_OVER:
+			return
 	_sound("End")
-	_show_result.call_deferred(false, GameManager.attempt)
+	_show_result.call_deferred(false, round_id)
 
 
 func _show_result(won: bool, completed_attempt: int) -> void:
@@ -517,8 +532,11 @@ func _show_result(won: bool, completed_attempt: int) -> void:
 			GameManager.current_stage, StageBook.clock(GameManager.duration - GameManager.remaining), _record_note]
 		_bind(_button(SUMMARY + "Again"), _open_stage_selection)
 	else:
-		if GameManager.hearts == 0:
-			_label(SUMMARY + "Reason").text = "THREE SHARK BITES   /   FANGTOOTH TRENCH"
+		if GameManager.caught:
+			var who := Crew.short_name(GameManager.caught)
+			var reasons := {"hook": "%s got hooked!", "puffer": "%s hit the spikes!", "shark": "The shark caught %s!"}
+			_label(SUMMARY + "Reason").text = reasons[GameManager.cause] % who
+		_button(SUMMARY + "Again").text = "Retry stage %02d" % GameManager.current_stage
 		_bind(_button(SUMMARY + "Again"), select_stage.bind(GameManager.current_stage))
 	_bind(_button(SUMMARY + "Lobby"), _leave_network_lobby)
 	_wire_clicks(screen)

@@ -26,6 +26,7 @@ var lan_address := ""
 var player_name: String = "Player"
 var players: Dictionary = {}
 var ready_players: Dictionary = {}
+var partner_cleared := 0
 
 
 func _ready():
@@ -35,7 +36,6 @@ func _ready():
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
-	GameManager.player_respawned.connect(_on_player_respawned)
 
 
 func host_game() -> Error:
@@ -47,6 +47,7 @@ func host_game() -> Error:
 
 	multiplayer.multiplayer_peer = peer
 	players.clear()
+	partner_cleared = 0
 	ready_players.clear()
 	lan_address = find_lan_address()
 	room_code = make_room_code(lan_address)
@@ -65,6 +66,7 @@ func join_game(address: String, typed_code := "") -> Error:
 		return error
 
 	players.clear()
+	partner_cleared = 0
 	ready_players.clear()
 	room_code = "" if typed_code.contains(".") else typed_code.strip_edges().to_upper()
 	multiplayer.multiplayer_peer = peer
@@ -79,6 +81,7 @@ func leave_game():
 
 	multiplayer.multiplayer_peer = null
 	players.clear()
+	partner_cleared = 0
 	ready_players.clear()
 	players_updated.emit()
 	print("Disconnected")
@@ -92,6 +95,7 @@ func _on_peer_disconnected(id: int):
 	print("Player disconnected: ", id)
 
 	if multiplayer.is_server():
+		partner_cleared = 0
 		players.erase(id)
 		ready_players.clear()
 		players_updated.emit()
@@ -100,7 +104,7 @@ func _on_peer_disconnected(id: int):
 
 func _on_connected():
 	print("Successfully connected to host!")
-	register_player.rpc_id(1, player_name)
+	register_player.rpc_id(1, player_name, get_tree().current_scene.save.cleared_in_order)
 
 
 func _on_connection_failed():
@@ -122,11 +126,14 @@ func _exit_tree() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func register_player(nickname: String):
+func register_player(nickname: String, completed: int):
 	if not multiplayer.is_server():
 		return
 
 	var id = multiplayer.get_remote_sender_id()
+	if id == 1 or players.has(id):
+		return
+	partner_cleared = clampi(completed,0,4)
 	players[id] = nickname.strip_edges().left(24)
 	ready_players[id] = false
 	sync_players.rpc(players)
@@ -201,7 +208,9 @@ func open_stage_selection(book: Dictionary) -> void:
 
 func send_stage_selection() -> void:
 	if multiplayer.is_server():
-		open_stage_selection.rpc(get_tree().current_scene.save.campaign())
+		var book: Dictionary = get_tree().current_scene.save.campaign()
+		book.cleared = mini(book.cleared, partner_cleared)
+		open_stage_selection.rpc(book)
 
 
 func is_online_game() -> bool:
@@ -333,7 +342,7 @@ func select_online_stage(stage_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 
-	if get_tree().current_scene.save.can_enter(stage_id):
+	if stage_id <= partner_cleared + 1 and get_tree().current_scene.save.can_enter(stage_id):
 		load_online_stage.rpc(stage_id, _stage_round + 1)
 
 
@@ -384,21 +393,6 @@ func send_final_snapshot() -> void:
 @rpc("authority", "call_remote", "reliable")
 func receive_final_snapshot(stage_round: int, number: int, data: Dictionary) -> void:
 	_apply_newer_snapshot(stage_round, number, data)
-
-
-# The host sends a bite event once, separately from regular movement snapshots.
-func _on_player_respawned(player_id: int) -> void:
-	if is_online_game() and multiplayer.is_server():
-		receive_respawn.rpc(player_id, GameManager.remaining, _stage_round)
-
-
-@rpc("authority", "call_remote", "reliable")
-func receive_respawn(player_id: int, time_left: float, stage_round: int) -> void:
-	if stage_round != _stage_round or GameManager.current_stage != 4 or not GameManager.is_running():
-		return
-
-	GameManager.remaining = time_left
-	GameManager.player_respawned.emit(player_id)
 
 
 # Round-trip time to the other player in milliseconds, or -1 if unknown.

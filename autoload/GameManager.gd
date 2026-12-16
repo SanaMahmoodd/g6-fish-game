@@ -15,7 +15,6 @@ signal key_collected(player_id: int)
 signal gate_opened
 signal key_expired
 signal tide_hit(id: int, cell: Vector2i)
-signal hearts_changed(count: int)
 signal stage_completed(stage: int, elapsed: float)
 signal game_over(stage: int)
 
@@ -28,8 +27,11 @@ var state: State = State.MAIN_MENU
 var current_stage := 0
 var remaining := 0.0
 var duration := 0.0
-const MAX_HEARTS := 3
-var hearts := MAX_HEARTS
+var danger := preload("res://gameplay/ReefDanger.gd").new()
+var cause := ""
+var caught := 0
+var snag := Constants.NO_CELL
+var catch_age := 0.0
 var tide := preload("res://gameplay/TideField.gd").new()
 var key_left := 0.0
 var gate_opener := 0
@@ -68,7 +70,11 @@ func _reset_attempt() -> void:
 	remaining = 0.0
 	gate_opener = 0
 	gate_owners.clear()
-	hearts = MAX_HEARTS
+	cause = ""
+	caught = 0
+	snag = Constants.NO_CELL
+	catch_age = 0.0
+	danger.setup(0)
 	key_left = 0.0
 	tide.reset(0)
 	key_holder = 0
@@ -89,6 +95,7 @@ func begin_stage(stage: int, seconds: float, patrol: Patrol = null) -> void:
 	_reset_attempt()
 	current_stage = stage
 	tide.reset(stage)
+	danger.setup(stage)
 	attempt += 1
 	duration = maxf(seconds, 1.0)
 	remaining = duration
@@ -233,6 +240,24 @@ func exit_active() -> bool:
 	return collected.size() == Constants.PEARLS_REQUIRED and not Grid.gate_cells.values().has(false)
 
 
+func _process(delta: float) -> void:
+	if caught and state == State.GAME_OVER:
+		catch_age = minf(catch_age + delta, danger.CATCH_SECONDS)
+
+
+func catch_lift() -> float:
+	return smoothstep(0.12, danger.CATCH_SECONDS, catch_age)
+
+
+func display_position(id: int) -> Vector2:
+	var point := player_position(id)
+	if caught == id and cause == "hook":
+		var target := Grid.grid_to_local(snag)
+		point = point.lerp(target, smoothstep(0.0,0.14,catch_age))
+		point.y -= (target.y + 78.0) * catch_lift()
+	return point
+
+
 func _physics_process(delta: float) -> void:
 	if NetworkManager.is_online_game() and not multiplayer.is_server():
 		_advance_guest_view(delta)
@@ -288,20 +313,17 @@ func advance(delta: float) -> void:
 				_moves[player_id].elapsed += orange_delta if player_id == 1 else delta
 			else:
 				_moves.erase(player_id)
-		if shark and shark.hits(previous, player_position(player_id), previous_shark):
-			_moves.erase(player_id)
-			Grid.players[player_id] = Grid.starts[player_id]
-			remaining = maxf(remaining - shark.penalty_seconds, 0.0)
-			hearts = maxi(hearts - 1, 0)
-			hearts_changed.emit(hearts)
-			player_respawned.emit(player_id)
-			_emit_clock()
-			# Evaluate exit progress after the respawn, including on a fatal penalty.
-			_refresh_occupancy()
-			if remaining <= 0.0 or hearts == 0:
-				_finish(false)
-				return
-		elif _moves.has(player_id) and _moves[player_id].elapsed >= Constants.SWIM_SECONDS:
+		var current := player_position(player_id)
+		var hit := danger.contact(previous,current,tide.age-delta,tide.age)
+		if shark and shark.hits(previous, current, previous_shark):
+			hit = {"kind":"shark"}
+		if not hit.is_empty():
+			caught = player_id
+			cause = hit.kind
+			snag = hit.get("cell", Constants.NO_CELL)
+			_finish(false)
+			return
+		if _moves.has(player_id) and _moves[player_id].elapsed >= Constants.SWIM_SECONDS:
 			var cell: Vector2i = _moves[player_id].target
 			_moves.erase(player_id)
 			if tide.vents.has(cell):
@@ -381,7 +403,7 @@ func _refresh_occupancy() -> void:
 			if not old_exit.has(player_id):
 				player_reached_exit.emit(player_id)
 		exit_progress_changed.emit(at_exit.size())
-	if remaining <= 0.0 or hearts == 0:
+	if remaining <= 0.0:
 		return
 	if at_exit.size() == Constants.PLAYER_IDS.size():
 		_finish(true)
@@ -394,6 +416,10 @@ func _refresh_occupancy() -> void:
 
 
 func _finish(won: bool) -> void:
+	if not is_running():
+		return
+	if not won and caught == 0:
+		cause = "timeout"
 	state = State.STAGE_CLEAR if won else State.GAME_OVER
 
 	NetworkManager.send_final_snapshot()
@@ -440,7 +466,8 @@ func snapshot() -> Dictionary:
 		enemy = {"cell": [Grid.enemy.x, Grid.enemy.y], "position": [shark.position.x, shark.position.y],
 			"heading": [shark.heading.x, shark.heading.y], "target": shark.target, "direction": shark.direction}
 	return {"attempt": attempt, "stage": current_stage, "state": state, "duration": duration,
-		"tide_age": tide.age, "key_left": key_left, "hearts": hearts,
+		"tide_age": tide.age, "key_left": key_left, "loss": cause, "caught": caught,
+		"snag": [snag.x,snag.y],
 		"remaining": remaining, "players": players, "collected": collected.duplicate(),
 		"pearl_owners": pearl_owners.duplicate(),
 		"gate_opener": gate_opener, "key_holder": key_holder, "plate_holder": plate_holder, "gates": gates,
@@ -452,10 +479,10 @@ func apply_network_snapshot(data: Dictionary) -> void:
 
 	remaining = float(data["remaining"])
 	tide.age = float(data.get("tide_age", 0.0))
-	var life := int(data.get("hearts", MAX_HEARTS))
-	if hearts != life:
-		hearts = life
-		hearts_changed.emit(hearts)
+	cause = str(data.get("loss",""))
+	caught = int(data.get("caught",0))
+	var hook: Array = data.get("snag",[-1,-1])
+	snag = Vector2i(hook[0],hook[1])
 
 	gate_opener = int(data.get("gate_opener", 0))
 	# Open the guest's grid before validating any same-tick gate crossing.

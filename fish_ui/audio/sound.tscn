@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://fish_ui/audio/reel.wav" id="Reel"]
+[ext_resource type="AudioStream" path="res://fish_ui/audio/puff.wav" id="Puff"]
+
 [ext_resource type="AudioStream" path="res://fish_ui/audio/tide.wav" id="Tide"]
 [ext_resource type="AudioStream" path="res://fish_ui/audio/fizzle.wav" id="Fizzle"]
 
@@ -124,4 +127,12 @@ volume_linear = 0.65
 
 [node name="Fizzle" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("Fizzle")
+volume_linear = 0.65
+
+[node name="Reel" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Reel")
+volume_linear = 0.65
+
+[node name="Puff" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("Puff")
 volume_linear = 0.65

@@ -51,7 +51,7 @@ func _collect(_pearl: String, id: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_running():
+	if not GameManager.is_running() and GameManager.caught == 0:
 		return
 	_time += delta
 	for entry in _warnings:
@@ -105,11 +105,17 @@ func _draw() -> void:
 	camera.origin *= size / Vector2(_board.size)
 	draw_set_transform_matrix(camera)
 	var pt := 12 if dual else 15
-	var positions := [Vector2.ZERO, GameManager.player_position(1)*factor, GameManager.player_position(2)*factor]
+	var positions := [Vector2.ZERO, GameManager.display_position(1)*factor, GameManager.display_position(2)*factor]
 	var swap := GameManager.required_opener()
 	if swap != 0:
 		_role_marker(Grid.key,swap,factor)
 		_role_marker(Grid.plate,3-swap,factor)
+	if GameManager.caught:
+		var p: Vector2 = positions[GameManager.caught]
+		var strength := 1.0-smoothstep(0.12,0.66,GameManager.catch_age)
+		var flash := Color("#ff9078",strength)
+		draw_arc(p,(35.0+64.0*(1.0-strength))*factor,0,TAU,52,flash,2.7,true)
+		return
 	var own: Vector2 = positions[viewer]
 	var radius := (38.5+sin(_time*3)*1.6)*factor
 	var color := Crew.accent(viewer)

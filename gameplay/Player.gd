@@ -25,7 +25,14 @@ func bind(id: int) -> void:
 func _process(_delta: float) -> void:
 	if not Grid.players.has(player_id):
 		return
-	global_position = Grid.local_to_world(GameManager.player_position(player_id))
+	global_position = Grid.local_to_world(GameManager.display_position(player_id))
+	if GameManager.caught == player_id:
+		var age := GameManager.catch_age
+		if GameManager.cause == "hook":
+			rotation = -0.45 * smoothstep(0,0.2,age) + sin(age*37.0)*0.12
+		else:
+			modulate.a = 1.0 - smoothstep(0.10,0.56,age)
+			scale = Vector2.ONE * (1.0 - smoothstep(0.12,0.56,age)*0.75)
 	var swimming := GameManager.is_swimming(player_id)
 	var active := GameManager.is_running()
 	var stroke_speed := 2.1 if player_id == 1 and GameManager.ability_active(1) else 1.3
