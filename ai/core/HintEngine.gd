@@ -1,91 +1,86 @@
 
 extends RefCounted
 
+const Context = preload("res://ai/core/GameContext.gd")
 
-static func get_hint(snapshot: Dictionary) -> String:
+static func get_hint(snapshot: Dictionary, include_timer := true) -> String:
 	var stage = int(snapshot.get("stage", 0))
 	var state = int(snapshot.get("state", 0))
 	var remaining = float(snapshot.get("remaining", 0))
-
 	var collected = snapshot.get("collected", [])
 	var at_exit = snapshot.get("at_exit", [])
-	var gates = snapshot.get("gates", [])
+	var key = int(snapshot.get("key_holder", 0))
+	if float(snapshot.get("key_left", 0)) <= 0:
+		key = 0
+	var players = snapshot.get("players", {})
 
-	var key_holder = int(snapshot.get("key_holder", 0))
-	var plate_holder = int(snapshot.get("plate_holder", 0))
-
-	var pearls_left = maxi(
-		0,
-		Constants.PEARLS_REQUIRED - collected.size()
-	)
-
-	# No active stage
 	if stage == 0:
-		return "Choose a stage to begin your adventure."
-
-	# Stage completed
-	if state == GameManager.State.STAGE_CLEAR:
-		return "Excellent teamwork! Both players completed the stage."
-
-	# Game over
+		return "Choose an unlocked stage."
 	if state == GameManager.State.GAME_OVER:
-		return "Try again, divide the tasks and manage your time together."
-
-	# Paused game
+		return Context.loss_text(snapshot)
+	if state == GameManager.State.STAGE_CLEAR:
+		return "Stage completed. No remaining objectives."
 	if state == GameManager.State.PAUSED:
-		return "Resume the game when both players are ready."
+		return "Game paused. Resume when ready."
 
-	# Detect closed gates
-	var gate_closed: bool = false
-
-	for gate in gates:
+	var closed = false
+	for gate in snapshot.get("gates", []):
 		if not gate.get("open", false):
-			gate_closed = true
-			break
+			closed = true
 
-	var hint: String = ""
+	var hint = ""
 
-	# Waiting for the other player
-	if at_exit.size() == 1 and snapshot.get("exit_active", false):
-		hint = "Player %d is at the exit. The other player must join them." % at_exit[0]
+	if snapshot.get("exit_active", false):
+		if at_exit.size() == 1:
+			hint = "%s must join the partner at the exit." % Context.fish(3 - int(at_exit[0]))
+		else:
+			hint = "Both fish must reach the active exit."
+		hint += " All five pearls collected. No pearls remain."
 
-	# Gate cooperation
-	elif gate_closed:
+	elif closed:
+		var required = Context.required_opener(snapshot)
 
-		if key_holder == 0:
-			hint = "Find and collect the shell key."
-
-		elif plate_holder == 0 or plate_holder == key_holder:
-			var partner_id = 2 if key_holder == 1 else 1
-
-			hint = "Player %d has the key. Player %d must hold the pressure plate." % [
-				key_holder,
-				partner_id
-			]
+		if key == 0:
+			if required:
+				hint = "%s collects the next key; %s stays on the plate." % [
+					Context.fish(required), Context.fish(3 - required)
+				]
+			else:
+				hint = "One fish stands on the pressure plate while the other collects the key."
+			if include_timer:
+				hint += " The key lasts %d seconds." % (5 if stage == 4 else 7)
 
 		else:
-			hint = "Player %d must stay on the plate while Player %d approaches and opens the gate." % [
-				plate_holder,
-				key_holder
+			hint = "Give commands naming both players and the E action.\nRequired roles: %s must stay on the pressure plate while only %s presses E beside the gate." % [
+				Context.fish(3 - key), Context.fish(key)
 			]
 
-	# Collect remaining pearls
-	elif pearls_left > 0:
-		hint = "Collect the remaining %d pearls together." % pearls_left
+		if include_timer and key != 0:
+			hint += " Key time left: %.1f seconds." % float(snapshot.get("key_left", 0))
 
-	# All objectives completed
-	elif snapshot.get("exit_active", false):
-		hint = "The exit is active. Both players must reach it together."
+	elif stage == 2 and (not collected.has("Pearl3") or not collected.has("Pearl4")):
+		var gold = 0
+		for pearl in Context.GOLD_PEARLS:
+			if pearl in collected:
+				gold += 1
+		var regular_remaining = maxi(0, 3 - (collected.size() - gold))
 
+		if regular_remaining > 0:
+			hint = "Regular pearls remaining: %d. " % regular_remaining
+		else:
+			hint = "All regular pearls collected. "
+
+		hint += "Both fish must stand still on separate gold pearls at the same time."
+
+	elif collected.size() < 5:
+		hint = "Remaining pearls: %d." % (5 - collected.size())
+		var blue: Dictionary = players.get("2", {})
+		if blue.has("ability_left") and float(blue["ability_left"]) <= 0:
+			hint += " Blue can activate Pearl Radar."
 	else:
-		hint = "Work together to complete the remaining objectives."
+		hint = "All pearls collected. Complete remaining objectives."
 
-	# Shark warning
-	if not snapshot.get("shark", {}).is_empty():
-		hint += " Watch the shark and time your movement carefully."
-
-	# Low time warning
-	if remaining <= 15.0:
-		hint = "Only %d seconds left! " % ceili(remaining) + hint
+	if remaining > 0 and remaining <= 15:
+		hint = "Time is running low! " + hint
 
 	return hint

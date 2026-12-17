@@ -1,3 +1,4 @@
+
 extends CanvasLayer
 
 const GAME_THEME = preload("res://fish_ui/fish_menu/menu_theme.tres")
@@ -22,31 +23,47 @@ var chat_scroll: ScrollContainer
 var messages_box: VBoxContainer
 var message_input: LineEdit
 var status_label: Label
+var result_panel: PanelContainer
+var result_label: Label
+var result_attempt: int = -1
+var result_dismissed: bool = false
 var sending: bool = false
-
+var key_rows: Array[Control] = []
+var key_version := -1
 
 func _ready() -> void:
 	layer = 20
 	build_interface()
 	OceanEvents.companion_message.connect(_on_companion_message)
-	add_message("Ocean Guide", "Welcome, little swimmers! I'm here to help you.")
 	print("[OceanGuideUI] Chat interface ready.")
 
-
 func _process(_delta: float) -> void:
-	var active = GameManager.is_running()
+	if key_version != OceanEvents.key_version or GameManager.key_left <= 0:
+		for row in key_rows:
+			if is_instance_valid(row):
+				row.hide()
+				row.queue_free()
+		key_rows.clear()
+		key_version = OceanEvents.key_version
 
+	var active = GameManager.is_running()
 	var finished = GameManager.state in [
 		GameManager.State.STAGE_CLEAR,
 		GameManager.State.GAME_OVER
 	]
 
 	root.visible = active or finished
+	toggle_button.visible = active
+
+	if not finished:
+		result_panel.hide()
+		result_dismissed = false
+		result_attempt = -1
+	elif result_attempt != GameManager.attempt:
+		result_panel.hide()
 
 	if not active:
 		message_input.release_focus()
-
-	if not active and not finished:
 		panel.hide()
 
 	message_input.editable = active
@@ -62,8 +79,7 @@ func _process(_delta: float) -> void:
 		status_label.text = "Ready to help"
 		status_label.add_theme_color_override("font_color", MINT)
 
-
-# Create reusable panel and bubble styles.
+# Reusable panel and bubble styles
 func make_style(background: Color, border_color: Color, radius: int, margin: float) -> StyleBoxFlat:
 	var style = StyleBoxFlat.new()
 	style.bg_color = background
@@ -76,8 +92,7 @@ func make_style(background: Color, border_color: Color, radius: int, margin: flo
 	style.content_margin_bottom = margin
 	return style
 
-
-# Build the complete chat interface.
+# Build chat interface
 func build_interface() -> void:
 	root = Control.new()
 	root.name = "OceanGuideRoot"
@@ -85,6 +100,7 @@ func build_interface() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	build_result_panel()
 
 	# Ocean Guide button
 	toggle_button = Button.new()
@@ -97,8 +113,6 @@ func build_interface() -> void:
 	toggle_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	root.add_child(toggle_button)
 	toggle_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-
-	# Aligned with All stages and Pause
 	toggle_button.offset_left = -440
 	toggle_button.offset_top = 42
 	toggle_button.offset_right = -274
@@ -120,7 +134,6 @@ func build_interface() -> void:
 	panel_style.shadow_offset = Vector2(0, 5)
 	panel.add_theme_stylebox_override("panel", panel_style)
 
-	# Vertical layout
 	var layout = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
@@ -164,7 +177,7 @@ func build_interface() -> void:
 
 	layout.add_child(HSeparator.new())
 
-	# Scrollable chat messages
+	# Scrollable messages
 	chat_scroll = ScrollContainer.new()
 	chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	chat_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -177,9 +190,9 @@ func build_interface() -> void:
 	messages_box.add_theme_constant_override("separation", 10)
 	chat_scroll.add_child(messages_box)
 
-	# Status indicator
 	layout.add_child(HSeparator.new())
 
+	# Status indicator
 	status_label = Label.new()
 	status_label.text = "Ready to help"
 	status_label.add_theme_font_size_override("font_size", 13)
@@ -223,8 +236,6 @@ func build_interface() -> void:
 	panel.hide()
 	root.hide()
 
-
-# Open or close the chat.
 func toggle_chat() -> void:
 	if panel.visible:
 		close_chat()
@@ -232,30 +243,24 @@ func toggle_chat() -> void:
 		panel.show()
 		scroll_to_bottom()
 
-
 func close_chat() -> void:
 	panel.hide()
 	message_input.release_focus()
 
-
-# Add a player or AI message.
-func add_message(sender: String, message: String) -> void:
+# Add player or companion message
+func add_message(sender: String, message: String, key_bound := false) -> void:
 	var is_player = sender == "You"
 	var row = HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	if is_player:
-		row.alignment = BoxContainer.ALIGNMENT_END
-	else:
-		row.alignment = BoxContainer.ALIGNMENT_BEGIN
-
+	row.alignment = BoxContainer.ALIGNMENT_END if is_player else BoxContainer.ALIGNMENT_BEGIN
 	messages_box.add_child(row)
+	if key_bound:
+		key_version = OceanEvents.key_version
+		key_rows.append(row)
 
-	# Message bubble
 	var bubble = PanelContainer.new()
 	var bubble_color = ORANGE if is_player else AI_BUBBLE
 	var bubble_border = ORANGE if is_player else BORDER
-
 	bubble.add_theme_stylebox_override(
 		"panel", make_style(bubble_color, bubble_border, 13, 10)
 	)
@@ -265,7 +270,6 @@ func add_message(sender: String, message: String) -> void:
 	content.add_theme_constant_override("separation", 5)
 	bubble.add_child(content)
 
-	# Sender name
 	var sender_label = Label.new()
 	sender_label.text = sender
 	sender_label.add_theme_font_override("font", TITLE_FONT)
@@ -273,7 +277,6 @@ func add_message(sender: String, message: String) -> void:
 	sender_label.add_theme_color_override("font_color", USER_TEXT if is_player else MINT)
 	content.add_child(sender_label)
 
-	# Message body
 	var body = Label.new()
 	body.text = message
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -282,7 +285,6 @@ func add_message(sender: String, message: String) -> void:
 	body.add_theme_color_override("font_color", USER_TEXT if is_player else CREAM)
 	content.add_child(body)
 
-	# Limit conversation history
 	while messages_box.get_child_count() > MAX_MESSAGES:
 		var oldest = messages_box.get_child(0)
 		messages_box.remove_child(oldest)
@@ -290,36 +292,72 @@ func add_message(sender: String, message: String) -> void:
 
 	scroll_to_bottom()
 
-
-# Automatically scroll to the latest message.
 func scroll_to_bottom() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-
 	if is_instance_valid(chat_scroll):
 		chat_scroll.scroll_vertical = int(chat_scroll.get_v_scroll_bar().max_value)
 
-
-# Receive automatic AI companion messages.
+# Receive automatic reactions
 func _on_companion_message(message: String) -> void:
-	add_message("Ocean Guide", message)
-
 	if GameManager.state in [
 		GameManager.State.STAGE_CLEAR,
 		GameManager.State.GAME_OVER
 	]:
-		panel.show()
-		scroll_to_bottom()
+		if result_attempt != GameManager.attempt:
+			result_dismissed = false
 
+		result_attempt = GameManager.attempt
+		result_label.text = message
+		result_panel.visible = not result_dismissed
+		panel.hide()
+	else:
+		add_message("Ocean Guide", message, OceanEvents.last_kind == "KEY_COLLECTED")
 
-# Submit a question using Enter.
+# Separate victory and defeat message
+func build_result_panel() -> void:
+	result_panel = PanelContainer.new()
+	root.add_child(result_panel)
+	result_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	result_panel.offset_left = -340
+	result_panel.offset_right = 340
+	result_panel.offset_top = -76
+	result_panel.offset_bottom = -12
+	result_panel.add_theme_stylebox_override(
+		"panel", make_style(DARK, BORDER, 14, 9)
+	)
+
+	var bar = HBoxContainer.new()
+	result_panel.add_child(bar)
+
+	var title = Label.new()
+	title.text = "Ocean Guide"
+	title.add_theme_color_override("font_color", MINT)
+	bar.add_child(title)
+
+	result_label = Label.new()
+	result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_label.add_theme_color_override("font_color", CREAM)
+	result_label.add_theme_font_size_override("font_size", 15)
+	bar.add_child(result_label)
+
+	var dismiss = Button.new()
+	dismiss.text = "X"
+	dismiss.focus_mode = Control.FOCUS_NONE
+	dismiss.pressed.connect(func():
+		result_dismissed = true
+		result_panel.hide()
+	)
+	bar.add_child(dismiss)
+	result_panel.hide()
+
 func _on_text_submitted(_text: String) -> void:
 	send_message()
 
-
-# Send a question to the AI service.
+# Send question
 func send_message() -> void:
-	if sending or AIService.is_busy:
+	if sending or AIService.is_busy or not GameManager.is_running():
 		return
 
 	var question = message_input.text.strip_edges()
@@ -334,9 +372,21 @@ func send_message() -> void:
 	send_button.disabled = true
 	status_label.text = "Ocean Guide is thinking..."
 
+	var attempt_before = GameManager.attempt
+	var stage_before = GameManager.current_stage
+	var version = OceanEvents.key_version
+	var held = GameManager.key_left > 0
 	var response = await AIService.ask(question)
 
-	add_message("Ocean Guide", response)
+	if GameManager.attempt == attempt_before and GameManager.current_stage == stage_before and GameManager.is_running():
+		if AIService.last_response.is_empty():
+			add_message("System", response)
+		else:
+			var key_hint = held and AIService.OceanPrompt.contains_any(
+				response.to_lower(), ["key", "gate", "plate", "press e"]
+			)
+			if not key_hint or (version == OceanEvents.key_version and GameManager.key_left > 0):
+				add_message("Ocean Guide", response, key_hint)
 
 	sending = false
 	send_button.disabled = false

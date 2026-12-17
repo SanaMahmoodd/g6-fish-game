@@ -6,3 +6,7 @@
 /addons/nobodywho/~*.dll
 
 /addons/nobodywho/*.TMP
+
+# AI testing local artifacts
+/docs/ai-testing/AI_TEST_LOGS.txt
+/docs/ai-testing/AI_CHANGES.diff
