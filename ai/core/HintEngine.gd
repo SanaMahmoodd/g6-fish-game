@@ -20,7 +20,7 @@ static func get_hint(snapshot: Dictionary, include_timer := true) -> String:
 		return Context.loss_text(snapshot)
 	if state == GameManager.State.STAGE_CLEAR:
 		return "Stage completed. No remaining objectives."
-	if state == GameManager.State.PAUSED:
+	if state == GameManager.State.PAUSED and snapshot.get("guide_users", []).is_empty():
 		return "Game paused. Resume when ready."
 
 	var closed = false

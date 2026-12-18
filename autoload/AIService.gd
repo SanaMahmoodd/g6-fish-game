@@ -7,7 +7,12 @@ const HintEngine = preload("res://ai/core/HintEngine.gd")
 const OceanPrompt = preload("res://ai/prompts/OceanPrompt.gd")
 
 const MODEL_PATH = "res://ai/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf"
-const REQUEST_TIMEOUT: float = 10.0
+var generation_timeout_ms := 30000
+var load_timeout_ms := 30000
+var loading := false
+var load_start := 0
+var load_id := 0
+var player_waiting := false
 const RATE_LIMIT_MS: int = 2000
 const CACHE_TTL_MS: int = 30000
 const MAX_CACHE_SIZE: int = 50
@@ -25,11 +30,9 @@ var last_response: Dictionary = {}
 
 # Request state
 var request_id: int = 0
-var request_finished: bool = false
 var request_timed_out: bool = false
 var request_cancelled: bool = false
 var current_request_is_event: bool = false
-var request_result: String = ""
 var generation_active: bool = false
 var last_player_request_time: int = -RATE_LIMIT_MS
 
@@ -49,10 +52,22 @@ func initialize() -> bool:
 		push_error("[AIService] Model not found.")
 		return false
 
-	print("[AIService] Loading Qwen3-1.7B...")
-	var start_time = Time.get_ticks_msec()
+	if not loading:
+		loading = true
+		load_id += 1
+		load_start = Time.get_ticks_msec()
+		_load_model(load_id)
+	while loading:
+		if Time.get_ticks_msec() - load_start >= load_timeout_ms:
+			push_warning("[AIService] Model loading timeout")
+			load_id += 1
+			loading = false
+			return false
+		await get_tree().process_frame
+	return is_ready
 
-	chat = await NobodyWhoChat.create(
+func _load_model(id: int) -> void:
+	var worker = await NobodyWhoChat.create(
 		ProjectSettings.globalize_path(MODEL_PATH),
 		{
 			"use_gpu": false,
@@ -62,25 +77,30 @@ func initialize() -> bool:
 		}
 	)
 
-	if chat == null:
+	if id != load_id:
+		return
+	loading = false
+	chat = worker
+	is_ready = chat != null
+	if not is_ready:
 		push_error("[AIService] Failed to load model.")
-		return false
-
-	is_ready = true
-	print("[AIService] Model ready!")
-	print("[AIService] Loading time: ", Time.get_ticks_msec() - start_time, " ms")
-	return true
+	print("[AIService] Loading time: ", Time.get_ticks_msec() - load_start, " ms")
 
 # Request classification
 func knowledge_stage(question: String, current_stage: int) -> int:
-	var q = question.to_lower()
+	var names = ["", "one", "two", "three", "four"]
+	var ordinal = ["", "first", "second", "third", "fourth"]
+	var q = question.to_lower().replace("level", "stage").replace("-", " ").replace(" ", "")
 	for stage in range(1, 5):
-		if q.contains("stage %d" % stage):
+		if OceanPrompt.contains_any(q, ["stage%d" % stage, "stage" + names[stage], ordinal[stage] + "stage"]):
 			return stage
 	return current_stage
 
-func build_prompt(question: String, snapshot: Dictionary) -> String:
+func build_prompt(question: String, snapshot: Dictionary, plan := {}) -> String:
 	var stage = knowledge_stage(question, snapshot.stage)
+	plan.merge(OceanPrompt.gate_plan(question, snapshot, stage))
+	if plan:
+		return plan.prompt
 	return OceanPrompt.build(
 		question, GameContext.build(snapshot),
 		GameKnowledge.get_knowledge(stage), HintEngine.get_hint(snapshot, false)
@@ -151,13 +171,10 @@ func get_cache_stats() -> Dictionary:
 func parse_response(raw_response: String) -> Dictionary:
 	var clean = raw_response.strip_edges()
 
-	if clean.begins_with("```json"):
-		clean = clean.trim_prefix("```json")
-	elif clean.begins_with("```"):
-		clean = clean.trim_prefix("```")
-	if clean.ends_with("```"):
-		clean = clean.trim_suffix("```")
-
+	if clean.begins_with("<think>") and "</think>" in clean:
+		clean = clean.substr(clean.find("</think>") + 8).strip_edges()
+	if clean.begins_with("```") and clean.ends_with("```"):
+		clean = clean.substr(3, clean.length() - 6).trim_prefix("json")
 	var parser = JSON.new()
 	if parser.parse(clean.strip_edges()) != OK:
 		push_warning("[AIService] Invalid JSON response.")
@@ -179,165 +196,123 @@ func parse_response(raw_response: String) -> Dictionary:
 
 	return {"message": message, "type": response_type}
 
-# Request cancellation
 func cancel_dynamic_request() -> void:
-	if not is_busy or not current_request_is_event:
-		return
-	if request_finished or request_cancelled:
-		return
+	if current_request_is_event and not request_cancelled:
+		cancel_request()
 
+func cancel_request() -> void:
+	player_waiting = false
+	if not is_busy or request_cancelled:
+		return
 	request_cancelled = true
-	print("[AIService] Outdated event cancellation requested.")
-
-	if generation_active and chat != null and chat.has_method("stop_generation"):
+	if generation_active and chat != null:
 		chat.stop_generation()
 
-# Timeout handling
-func _on_request_timeout(id: int) -> void:
-	if id != request_id or request_finished:
+func _generate(worker, prompt: String, id: int, job: Dictionary) -> void:
+	await worker.reset_history()
+	if id != request_id or request_cancelled:
+		job.done = true
 		return
-
-	request_timed_out = true
-	request_finished = true
-	request_result = "Unable to generate an answer."
-	print("[AIService] Request timeout after %.1f seconds." % REQUEST_TIMEOUT)
-
-	if generation_active and chat != null and chat.has_method("stop_generation"):
-		chat.stop_generation()
-
-func _finish_request(id: int, result: String) -> void:
-	if id != request_id:
-		return
-
-	generation_active = false
-	is_busy = false
-	current_request_is_event = false
-
-	if request_timed_out:
-		print("[AIService] Timed-out request cleared.")
-		return
-
-	if request_cancelled:
-		request_result = ""
-		request_finished = true
-		print("[AIService] Cancelled event cleared.")
-		return
-
-	request_result = result
-	request_finished = true
-
-# LLM inference
-func _execute_request(prompt: String, id: int, cache_key: String) -> void:
-	var initialized = await initialize()
-
-	if request_timed_out or request_cancelled:
-		_finish_request(id, "")
-		return
-	if not initialized:
-		_finish_request(id, "Ocean Guide is unavailable.")
-		return
-
-	if chat.has_method("reset_history"):
-		await chat.reset_history()
-		print("[AIService] Conversation context reset.")
-	else:
-		push_warning("[AIService] reset_history is unavailable.")
-
-	if request_timed_out or request_cancelled:
-		_finish_request(id, "")
-		return
-
-	var start_time = Time.get_ticks_msec()
-	print("[AIService] Prompt length: ", prompt.length())
 	generation_active = true
-
-	var stream = await chat.ask(prompt)
-
+	var stream = await worker.ask(prompt)
 	if stream == null:
-		_finish_request(id, "Unable to generate an answer.")
-		return
+		job.error = "Null stream"
+	else:
+		if id != request_id or request_cancelled:
+			worker.stop_generation()
+		var response = await stream.completed()
+		if response == null:
+			job.error = "Null completion"
+		else:
+			job.raw = str(response)
+	job.done = true
 
-	if request_timed_out or request_cancelled:
-		if chat.has_method("stop_generation"):
-			chat.stop_generation()
+func _execute_request(prompt: String, plan: Dictionary, event_type: String) -> Dictionary:
+	if not await initialize() or request_cancelled:
+		return {}
+	for attempt in 2:
+		var job = {"done": false, "raw": "", "error": ""}
+		var start = Time.get_ticks_msec()
+		_generate(chat, prompt, request_id, job)
+		while not job.done:
+			if Time.get_ticks_msec() - start >= generation_timeout_ms:
+				request_timed_out = true
+				push_warning("[AIService] Generation timeout after %d ms" % generation_timeout_ms)
+				if generation_active:
+					chat.stop_generation()
+				# Retire this worker. Late completion can only write to its own job.
+				request_id += 1
+				chat = null
+				is_ready = false
+				return {}
+			await get_tree().process_frame
+		generation_active = false
+		print("[AIService] Generation time: ", Time.get_ticks_msec() - start, " ms")
+		if request_cancelled:
+			return {}
+		print("[AIService] Raw response: ", job.raw)
+		var parsed = {} if job.error else parse_response(job.raw)
+		if job.error:
+			push_warning("[AIService] " + job.error)
+		elif parsed.is_empty() or (event_type and parsed.type != event_type):
+			push_warning("[AIService] JSON schema or type validation failed")
+		elif not plan.is_empty() and not OceanPrompt.valid_gate(parsed.message, plan):
+			push_warning("[AIService] Gate facts validation failed")
+		else:
+			return parsed
+		prompt += "\nTry again. Follow all listed assignments and limits exactly. Output only valid JSON."
+	return {}
 
-	var response = await stream.completed()
-	generation_active = false
-
-	print("[AIService] Generation time: ", Time.get_ticks_msec() - start_time, " ms")
-
-	if request_timed_out or request_cancelled:
-		_finish_request(id, "")
-		return
-	if response == null:
-		_finish_request(id, "Unable to generate an answer.")
-		return
-
-	var raw_response = str(response).strip_edges()
-	print("[AIService] Raw response: ", raw_response)
-
-	var parsed = parse_response(raw_response)
-	if parsed.is_empty():
-		push_warning("[AIService] JSON validation failed.")
-		_finish_request(id, "Unable to generate an answer.")
-		return
-
-	last_response = parsed
-	print("[AIService] Valid JSON: ", JSON.stringify(parsed))
-	print("[AIService] Response source: NobodyWho LLM")
-	print("[AIService] Response type: ", parsed["type"])
-
-	if not cache_key.is_empty():
-		save_cached_response(cache_key, parsed)
-
-	_finish_request(id, str(parsed["message"]))
-
-# Public AI request
-func ask(question: String, event_type := "") -> String:
+func ask(question: String, event_type := "", gate_event := false) -> String:
 	if question.strip_edges().is_empty():
 		return "Please enter a question."
-	if is_busy:
+	var is_event = not event_type.is_empty()
+	if is_busy and current_request_is_event and not is_event and not player_waiting:
+		cancel_dynamic_request()
+		player_waiting = true
+		while is_busy:
+			await get_tree().process_frame
+		if not player_waiting:
+			return ""
+		player_waiting = false
+	elif is_busy or player_waiting:
 		return "Please wait for the current answer."
 
 	last_response = {}
-	var is_event = not event_type.is_empty()
-	var now = Time.get_ticks_msec()
-
-	if not is_event:
-		if now - last_player_request_time < RATE_LIMIT_MS:
-			print("[AIService] Rate limit applied.")
-			return "Please wait before asking again."
-		last_player_request_time = now
-
+	var snapshot = get_gameplay_context()
+	var plan = {}
 	var prompt: String
 	var cache_key := ""
-
 	if not is_event:
-		prompt = build_prompt(question, get_gameplay_context())
+		var now = Time.get_ticks_msec()
+		if now - last_player_request_time < RATE_LIMIT_MS:
+			return "Please wait before asking again."
+		last_player_request_time = now
+		prompt = build_prompt(question, snapshot, plan)
 		cache_key = prompt.sha256_text()
 		var cached = get_cached_response(cache_key)
 		if not cached.is_empty():
 			last_response = cached
-			print("[AIService] Returning cached LLM response.")
-			return str(cached["message"])
+			return cached.message
 	else:
-		prompt = OceanPrompt.format_prompt("React to this event.", question, event_type)
+		if gate_event:
+			plan = OceanPrompt.gate_plan("hint", snapshot, snapshot.stage)
+		prompt = plan.prompt if plan else OceanPrompt.format_prompt("React to this event.", question, event_type)
 
 	is_busy = true
 	current_request_is_event = is_event
 	request_id += 1
-	var id = request_id
-	request_finished = false
 	request_timed_out = false
 	request_cancelled = false
-	request_result = ""
-
-	var timeout_timer = get_tree().create_timer(REQUEST_TIMEOUT, true, false, true)
-	timeout_timer.timeout.connect(_on_request_timeout.bind(id))
-
-	_execute_request(prompt, id, cache_key)
-
-	while not request_finished:
-		await get_tree().process_frame
-
-	return request_result
+	var parsed = await _execute_request(prompt, plan, event_type)
+	generation_active = false
+	is_busy = false
+	current_request_is_event = false
+	if request_cancelled:
+		return ""
+	if parsed.is_empty():
+		return "Unable to generate an answer." if is_ready or request_timed_out else "Ocean Guide is unavailable."
+	last_response = parsed
+	if not cache_key.is_empty():
+		save_cached_response(cache_key, parsed)
+	return parsed.message

@@ -76,6 +76,8 @@ func join_game(address: String, typed_code := "") -> Error:
 
 
 func leave_game():
+	for slot in GameManager.guide_users.duplicate():
+		GameManager.set_guide(slot, false)
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 
@@ -96,6 +98,7 @@ func _on_peer_disconnected(id: int):
 
 	if multiplayer.is_server():
 		partner_cleared = 0
+		GameManager.set_guide(2, false)
 		players.erase(id)
 		ready_players.clear()
 		players_updated.emit()
@@ -412,7 +415,25 @@ func get_ping() -> int:
 	return int(link.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
 
 
+func send_guide(opened: bool) -> void:
+	if not is_online_game() or multiplayer.is_server():
+		GameManager.set_guide(get_local_player_id(), opened)
+		send_final_snapshot()
+	else:
+		request_network_guide.rpc_id(1, _stage_round, opened)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_network_guide(stage_round: int, opened: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server() and stage_round == _stage_round and sender != 1 and players.has(sender):
+		GameManager.set_guide(2, opened)
+		send_final_snapshot()
+
+
 func send_pause() -> void:
+	if not GameManager.guide_users.is_empty():
+		return
 	if not is_online_game():
 		GameManager.toggle_pause()
 		return

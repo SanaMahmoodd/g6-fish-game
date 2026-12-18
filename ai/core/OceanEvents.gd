@@ -32,7 +32,7 @@ func _ready() -> void:
 	print("[OceanEvents] AI Companion ready.")
 
 func _process(_delta: float) -> void:
-	if generating or AIService.is_busy or pending_event.is_empty():
+	if generating or AIService.is_busy or AIService.player_waiting or pending_event.is_empty():
 		return
 	var event = pending_event.duplicate(true)
 	pending_event.clear()
@@ -253,7 +253,7 @@ func _generate_message(event: Dictionary) -> void:
 		return
 
 	print("[OceanEvents] Generating LLM reaction: ", kind)
-	var response = await AIService.ask(facts, _expected_type(kind))
+	var response = await AIService.ask(facts, _expected_type(kind), kind in ["KEY_COLLECTED", "GATE_OPENED", "PEARLS_COMPLETED"])
 	var response_data = AIService.last_response.duplicate(true)
 	generating = false
 	active_priority = 0

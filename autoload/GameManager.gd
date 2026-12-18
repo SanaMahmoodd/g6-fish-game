@@ -49,6 +49,7 @@ var ability_left: Dictionary[int, float] = {1: 0.0, 2: 0.0}
 var ability_uses: Dictionary[int, int] = {1: 0, 2: 0}
 var shark: Patrol
 var attempt := 0
+var guide_users: Array[int] = []
 var local_input_enabled := true
 
 var _moves: Dictionary[int, Dictionary] = {}
@@ -65,6 +66,7 @@ func navigate(next: State) -> void:
 
 
 func _reset_attempt() -> void:
+	guide_users.clear()
 	current_stage = 0
 	duration = 0.0
 	remaining = 0.0
@@ -113,7 +115,24 @@ func is_running() -> bool:
 	return state == State.PLAYING or state == State.WAITING_FOR_PARTNER
 
 
+func set_guide(slot: int, opened: bool) -> void:
+	if not is_running() and guide_users.is_empty():
+		return
+	if opened == guide_users.has(slot):
+		return
+	if opened:
+		guide_users.append(slot)
+		state = State.PAUSED
+	else:
+		guide_users.erase(slot)
+		if guide_users.is_empty():
+			state = State.WAITING_FOR_PARTNER if at_exit.size() == 1 else State.PLAYING
+	game_state_changed.emit(state)
+
+
 func toggle_pause() -> void:
+	if not guide_users.is_empty():
+		return
 	if is_running():
 		state = State.PAUSED
 	elif state == State.PAUSED:
@@ -465,7 +484,7 @@ func snapshot() -> Dictionary:
 	if shark:
 		enemy = {"cell": [Grid.enemy.x, Grid.enemy.y], "position": [shark.position.x, shark.position.y],
 			"heading": [shark.heading.x, shark.heading.y], "target": shark.target, "direction": shark.direction}
-	return {"attempt": attempt, "stage": current_stage, "state": state, "duration": duration,
+	return {"guide_users": guide_users.duplicate(), "attempt": attempt, "stage": current_stage, "state": state, "duration": duration,
 		"tide_age": tide.age, "key_left": key_left, "loss": cause, "caught": caught,
 		"snag": [snag.x,snag.y],
 		"remaining": remaining, "players": players, "collected": collected.duplicate(),
@@ -607,7 +626,9 @@ func apply_network_snapshot(data: Dictionary) -> void:
 
 	var new_state := int(data["state"])
 
-	if new_state != state:
+	var users = data.get("guide_users", [])
+	if new_state != state or guide_users != users:
+		guide_users.assign(users)
 		state = new_state as State
 		game_state_changed.emit(state)
 
