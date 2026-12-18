@@ -9,6 +9,8 @@ const OceanPrompt = preload("res://ai/prompts/OceanPrompt.gd")
 const MODEL_PATH = "res://ai/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf"
 var generation_timeout_ms := 30000
 var load_timeout_ms := 30000
+const LOAD_RETRY_DELAY_MS := 1500
+var load_issue := ""
 var loading := false
 var load_start := 0
 var load_id := 0
@@ -44,30 +46,42 @@ var cache_misses: int = 0
 func get_gameplay_context() -> Dictionary:
 	return GameManager.snapshot()
 
+func _trace(message: String) -> void:
+	# The two game windows write to the same Godot Output panel.
+	print("[AIService pid=%d] %s" % [OS.get_process_id(), message])
+
 # Model initialization
-func initialize() -> bool:
+func initialize(retry_empty_load := false) -> bool:
 	if is_ready:
 		return true
 	if not FileAccess.file_exists(MODEL_PATH):
+		load_issue = "Ocean Guide's model file is missing."
+		_trace("Model file missing at " + MODEL_PATH)
 		push_error("[AIService] Model not found.")
 		return false
 
 	if not loading:
+		load_issue = ""
 		loading = true
 		load_id += 1
 		load_start = Time.get_ticks_msec()
-		_load_model(load_id)
+		_load_model(load_id, retry_empty_load)
 	while loading:
 		if Time.get_ticks_msec() - load_start >= load_timeout_ms:
-			push_warning("[AIService] Model loading timeout")
-			load_id += 1
-			loading = false
+			_expire_load()
 			return false
 		await get_tree().process_frame
 	return is_ready
 
-func _load_model(id: int) -> void:
-	var worker = await NobodyWhoChat.create(
+func _expire_load() -> void:
+	load_id += 1
+	loading = false
+	load_issue = "Ocean Guide took too long to load. Please try again."
+	_trace("Model load timed out after %d ms" % load_timeout_ms)
+	push_warning("[AIService] Model loading timeout")
+
+func _create_worker():
+	return await NobodyWhoChat.create(
 		ProjectSettings.globalize_path(MODEL_PATH),
 		{
 			"use_gpu": false,
@@ -77,14 +91,41 @@ func _load_model(id: int) -> void:
 		}
 	)
 
+func _load_model(id: int, retry_empty_load: bool) -> void:
+	# Retry only a completed, empty creation for a player's question.
+	# Both attempts share the original deadline. Never retry a pending load.
+	var worker = await _create_worker()
 	if id != load_id:
+		return
+	var remaining_ms := load_timeout_ms - (Time.get_ticks_msec() - load_start)
+	if worker == null and retry_empty_load and not request_cancelled and remaining_ms > LOAD_RETRY_DELAY_MS:
+		_trace("NobodyWhoChat.create returned null. Retrying once in %d ms" % LOAD_RETRY_DELAY_MS)
+		var retry_at := Time.get_ticks_msec() + LOAD_RETRY_DELAY_MS
+		while id == load_id and not request_cancelled and Time.get_ticks_msec() < retry_at:
+			await get_tree().process_frame
+		if id != load_id:
+			return
+		if request_cancelled:
+			loading = false
+			return
+		if Time.get_ticks_msec() - load_start >= load_timeout_ms:
+			_expire_load()
+			return
+		worker = await _create_worker()
+		if id != load_id:
+			return
+	if Time.get_ticks_msec() - load_start >= load_timeout_ms:
+		_expire_load()
 		return
 	loading = false
 	chat = worker
 	is_ready = chat != null
 	if not is_ready:
+		load_issue = "Ocean Guide couldn't load the model. Please try again shortly."
+		_trace("Model load failed. NobodyWhoChat.create returned null")
 		push_error("[AIService] Failed to load model.")
-	print("[AIService] Loading time: ", Time.get_ticks_msec() - load_start, " ms")
+		return
+	_trace("Model ready in %d ms" % (Time.get_ticks_msec() - load_start))
 
 # Request classification
 func knowledge_stage(question: String, current_stage: int) -> int:
@@ -97,6 +138,17 @@ func knowledge_stage(question: String, current_stage: int) -> int:
 	return current_stage
 
 func build_prompt(question: String, snapshot: Dictionary, plan := {}) -> String:
+	# Keep simple prompts small. Replies still go through generation and validation.
+	var q := question.strip_edges().to_lower().trim_suffix("?").trim_suffix("!").strip_edges()
+	if q in ["hi", "hello", "hey"]:
+		return OceanPrompt.format_prompt(question, "Greet the player briefly as Ocean Guide.", "greeting")
+	if snapshot.stage > 0 and q in [
+		"how many pearls have we collected so far",
+		"how many pearls have we collected",
+		"how many pearls do we have"
+	]:
+		var count := int(snapshot.get("collected", []).size())
+		return OceanPrompt.format_prompt(question, "Team pearls collected this stage: %d out of 5." % count, "answer")
 	var stage = knowledge_stage(question, snapshot.stage)
 	plan.merge(OceanPrompt.gate_plan(question, snapshot, stage))
 	if plan:
@@ -228,7 +280,7 @@ func _generate(worker, prompt: String, id: int, job: Dictionary) -> void:
 	job.done = true
 
 func _execute_request(prompt: String, plan: Dictionary, event_type: String) -> Dictionary:
-	if not await initialize() or request_cancelled:
+	if not await initialize(event_type.is_empty()) or request_cancelled:
 		return {}
 	for attempt in 2:
 		var job = {"done": false, "raw": "", "error": ""}
@@ -237,6 +289,7 @@ func _execute_request(prompt: String, plan: Dictionary, event_type: String) -> D
 		while not job.done:
 			if Time.get_ticks_msec() - start >= generation_timeout_ms:
 				request_timed_out = true
+				_trace("Generation timed out after %d ms. Retiring this worker" % generation_timeout_ms)
 				push_warning("[AIService] Generation timeout after %d ms" % generation_timeout_ms)
 				if generation_active:
 					chat.stop_generation()
@@ -311,7 +364,11 @@ func ask(question: String, event_type := "", gate_event := false) -> String:
 	if request_cancelled:
 		return ""
 	if parsed.is_empty():
-		return "Unable to generate an answer." if is_ready or request_timed_out else "Ocean Guide is unavailable."
+		if request_timed_out:
+			return "Ocean Guide took too long to answer. Please try again."
+		if not is_ready and not load_issue.is_empty():
+			return load_issue
+		return "Unable to generate an answer."
 	last_response = parsed
 	if not cache_key.is_empty():
 		save_cached_response(cache_key, parsed)
