@@ -25,6 +25,7 @@ tracks/0/keys = {
 _data = {&"close_window": SubResource("CloseWindow")}
 
 [node name="ExitConfirmation" type="ColorRect"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -34,6 +35,7 @@ color = Color(0.012, 0.106, 0.137, 0.8)
 theme = ExtResource("theme")
 
 [node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

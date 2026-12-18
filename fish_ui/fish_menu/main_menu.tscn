@@ -299,17 +299,38 @@ vertical_alignment = 1
 
 [node name="Shade" parent="." unique_id=932693686 instance=ExtResource("dialog")]
 visible = false
-layout_mode = 0
-anchors_preset = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="ExitConfirmation" parent="." unique_id=1465062247 instance=ExtResource("exit_confirmation")]
 visible = false
-layout_mode = 0
-anchors_preset = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [connection signal="pressed" from="Home/Settings" to="Home" method="hide"]
 [connection signal="pressed" from="Home/Settings" to="KeyboardHelp" method="hide"]
 [connection signal="pressed" from="Home/Settings" to="Shade" method="show"]
-[connection signal="pressed" from="Home/Settings" to="Shade/Modal/SettingsPage/Volume" method="grab_focus"]
+[connection signal="pressed" from="Home/Settings" to="Shade/Modal/SettingsPage/Music" method="grab_focus"]
+[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Shade" method="hide"]
+[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Home" method="show"]
+[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="KeyboardHelp" method="show"]
+[connection signal="pressed" from="Shade/Modal/SettingsPage/Back" to="Home/Settings" method="grab_focus"]
+[connection signal="pressed" from="Home/ExitGame" to="Home" method="hide"]
+[connection signal="pressed" from="Home/ExitGame" to="KeyboardHelp" method="hide"]
 [connection signal="pressed" from="Home/ExitGame" to="ExitConfirmation" method="show"]
 [connection signal="pressed" from="Home/ExitGame" to="ExitConfirmation/Center/Card/Content/Actions/Stay" method="grab_focus"]
+[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="ExitConfirmation" method="hide"]
+[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="Home" method="show"]
+[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="KeyboardHelp" method="show"]
+[connection signal="pressed" from="ExitConfirmation/Center/Card/Content/Actions/Stay" to="Home/ExitGame" method="grab_focus"]
+
+[editable path="Shade"]
+[editable path="ExitConfirmation"]

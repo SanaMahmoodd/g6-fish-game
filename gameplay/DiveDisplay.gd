@@ -15,6 +15,9 @@ var switcher: Button
 var animate := true
 const SHAKE_SECONDS := 0.32
 var impact_age := 1.0
+var _guide_panel: PanelContainer
+var _team_pearl: TextureRect
+var _normal_layout: Dictionary[Control, Transform2D] = {}
 
 
 func build(root: Control, crew: Crew, motion: bool) -> SubViewport:
@@ -119,8 +122,77 @@ func _make_pair() -> void:
 
 func begin() -> void:
 	set_view(NetworkManager.get_local_player_id())
+	_bind_guide()
 	if animate and twins:
 		_sweep()
+
+
+# Reserve space for the chat without rescaling the physics board or the timer.
+func _bind_guide() -> void:
+	var guide := stage.get_node_or_null("/root/OceanGuideUi")
+	if not guide or not (guide.get("panel") is PanelContainer):
+		return
+	_guide_panel = guide.get("panel")
+	_guide_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_guide_panel.position = Vector2(784, 139)
+	_guide_panel.size = Vector2(334, 484)
+	_remember(large)
+	if not twins:
+		var total: Label = hud.view.get_node("Target")
+		_remember(total)
+		_team_pearl = TextureRect.new()
+		_team_pearl.texture = preload("res://fish_ui/fish_hud/assets/pearl.svg")
+		_team_pearl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_team_pearl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_team_pearl.size = Vector2(40, 40)
+		_team_pearl.position = Vector2(366, 68)
+		stage.add_child(_team_pearl)
+	for id in Constants.PLAYER_IDS:
+		_remember(hud.view.get_node("P%d" % id))
+		_remember(hud.view.get_node("Skill%d" % id))
+		if twins:
+			_remember(twins.get_node("P%d" % id))
+	_guide_panel.visibility_changed.connect(_layout_guide)
+	_layout_guide()
+
+
+func _remember(item: Control) -> void:
+	_normal_layout[item] = item.get_transform()
+
+
+func _layout_guide() -> void:
+	if not is_inside_tree() or not is_instance_valid(hud.view):
+		return
+	var opened := _guide_panel.is_visible_in_tree()
+	var info := hud.view
+	info.self_modulate.a = 0.0 if opened else 1.0
+	for field in ["Heading", "Ping", "Divider", "Team", "Target", "Abilities", "Slot0", "Slot1", "Slot2", "Slot3", "Slot4"]:
+		info.get_node(field).visible = not opened
+	if _team_pearl:
+		_team_pearl.visible = opened
+		if opened:
+			var total: Label = info.get_node("Target")
+			total.show()
+			total.position = Vector2(402, 71) - info.position
+	if not opened:
+		for item in _normal_layout:
+			item.position = _normal_layout[item].origin
+			item.scale = _normal_layout[item].get_scale()
+		return
+	large.position = Vector2(32, 139)
+	large.scale = Vector2.ONE * 0.94
+	for id in Constants.PLAYER_IDS:
+		# The live player cards and the active skill remain usable under the map.
+		var player: Control = info.get_node("P%d" % id)
+		player.position = Vector2(32 + (id - 1) * 248, 558) - info.position
+		player.scale = Vector2.ONE * 0.92
+		var power: Control = info.get_node("Skill%d" % id)
+		power.position = Vector2(528, 554) - info.position
+		power.scale = Vector2.ONE * 0.92
+		if twins:
+			var card: Control = twins.get_node("P%d" % id)
+			card.position = Vector2(32 + (id - 1) * 373, 227) - twins.position
+			card.scale = Vector2.ONE * 0.68
 
 
 func _input(event: InputEvent) -> void:

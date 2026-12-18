@@ -4,8 +4,15 @@
 
 [ext_resource type="FontFile" path="res://fish_ui/fish_menu/assets/PearlQuest.ttf" id="bold"]
 
+[sub_resource type="InputEventAction" id="CancelSettings"]
+action = &"ui_cancel"
+
+[sub_resource type="Shortcut" id="BackKey"]
+events = [SubResource("CancelSettings")]
+
 [node name="Settings" type="ColorRect"]
 unique_name_in_owner = true
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -17,6 +24,8 @@ theme = ExtResource("theme")
 
 [node name="Modal" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
 offset_left = -216.0
 offset_top = -209.0
 offset_right = 216.0
@@ -30,11 +39,13 @@ anchor_bottom = 0.5
 [node name="SettingsPage" type="VBoxContainer" parent="Modal"]
 unique_name_in_owner = true
 visible = true
-theme_override_constants/separation = 13
+alignment = 1
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Modal/SettingsPage"]
 text = "Settings"
-theme_override_font_sizes/font_size = 35
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 40
 theme_override_fonts/font = ExtResource("bold")
 theme_override_colors/font_shadow_color = Color(0.03, 0.18, 0.22, 1)
 theme_override_constants/shadow_offset_x = 2
@@ -45,6 +56,7 @@ theme_override_constants/shadow_offset_y = 3
 [node name="MusicLabel" type="Label" parent="Modal/SettingsPage/MusicRow"]
 size_flags_horizontal = 3
 text = "Music volume"
+theme_override_font_sizes/font_size = 18
 
 [node name="MusicValue" type="SpinBox" parent="Modal/SettingsPage/MusicRow"]
 unique_name_in_owner = true
@@ -68,6 +80,7 @@ focus_neighbor_bottom = NodePath("../Volume")
 [node name="VolumeLabel" type="Label" parent="Modal/SettingsPage/VolumeRow"]
 size_flags_horizontal = 3
 text = "Sound effects"
+theme_override_font_sizes/font_size = 18
 
 [node name="VolumeValue" type="SpinBox" parent="Modal/SettingsPage/VolumeRow"]
 unique_name_in_owner = true
@@ -92,6 +105,7 @@ theme_override_constants/separation = 16
 [node name="MotionLabel" type="Label" parent="Modal/SettingsPage/MotionRow"]
 size_flags_horizontal = 3
 text = "Water motion"
+theme_override_font_sizes/font_size = 18
 
 [node name="MotionToggle" type="CheckButton" parent="Modal/SettingsPage/MotionRow"]
 unique_name_in_owner = true
@@ -110,7 +124,9 @@ mouse_filter = 2
 
 [node name="Back" type="Button" parent="Modal/SettingsPage"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 50)
+shortcut = SubResource("BackKey")
+shortcut_in_tooltip = false
 focus_neighbor_top = NodePath("../MotionRow/MotionToggle")
 focus_neighbor_bottom = NodePath("../Music")
 theme_type_variation = &"PlayButton"
