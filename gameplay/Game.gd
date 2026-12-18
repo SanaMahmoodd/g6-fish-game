@@ -441,9 +441,9 @@ func start_stage(stage_id: int) -> void:
 
 func _state_changed(state: int) -> void:
 	if pause_menu:
-		pause_menu.visible = state == GameManager.State.PAUSED
-		_button("Pause").disabled = pause_menu.visible
-		_button("Stages").disabled = pause_menu.visible
+		pause_menu.visible = state == GameManager.State.PAUSED and GameManager.guide_users.is_empty()
+		_button("Pause").disabled = state == GameManager.State.PAUSED
+		_button("Stages").disabled = state == GameManager.State.PAUSED
 		if pause_menu.visible:
 			(pause_menu.get_node(PAUSE_ACTIONS + "Continue") as Button).grab_focus()
 		else:
