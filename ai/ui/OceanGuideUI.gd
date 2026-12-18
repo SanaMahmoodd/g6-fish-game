@@ -114,16 +114,18 @@ func build_interface() -> void:
 	toggle_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	root.add_child(toggle_button)
 	toggle_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	toggle_button.offset_left = -700
-	toggle_button.offset_top = 42
-	toggle_button.offset_right = -534
-	toggle_button.offset_bottom = 84
+	toggle_button.offset_left = -673
+	toggle_button.offset_top = 67
+	toggle_button.offset_right = -515
+	toggle_button.offset_bottom = 109
 	toggle_button.pressed.connect(toggle_chat)
 
 	panel = PanelContainer.new()
 	root.add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	panel.position = Vector2(784, 139)
+	panel.size = Vector2(334, 484)
+	panel.grow_horizontal = Control.GROW_DIRECTION_END
 	notice = Label.new()
 	notice.text = "Your partner is using Ocean Guide."
 	notice.add_theme_stylebox_override("normal", make_style(DARK, BORDER, 12, 8))
@@ -131,7 +133,7 @@ func build_interface() -> void:
 	root.add_child(notice)
 	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	notice.position.y = 110
-	root.resized.connect(_layout_chat)
+	panel.resized.connect(_layout_chat)
 
 	var panel_style = make_style(DARK, BORDER, 19, 8)
 	panel_style.shadow_color = Color(0.02, 0.14, 0.17, 0.45)
@@ -230,22 +232,16 @@ func build_interface() -> void:
 	root.hide()
 
 func _layout_chat() -> void:
-	var area = root.size
-	if area.x <= 0 or area.y <= 0 or not is_instance_valid(messages_box):
+	# DiveDisplay and DiveMotion own the outer gameplay layout.
+	if not is_instance_valid(panel) or not is_instance_valid(messages_box):
 		return
-	toggle_button.position.x = maxf(8, area.x - 700)
-	var margin = clampf(area.x * 0.025, 12, 32)
-	var width = minf(clampf(area.x * 0.25, 260, 340), area.x - margin * 2)
-	var height = minf(clampf(area.y * 0.51, 240, 380), area.y - 24)
-	var top = minf(clampf(area.y * 0.22, 70, 160), area.y - height - 12)
+	var width = panel.size.x
+	if width <= 0:
+		return
 	for row in messages_box.get_children():
 		var body = row.find_child("MessageBody", true, false)
 		if is_instance_valid(body):
 			body.custom_minimum_size.x = message_width(body.text, width)
-	panel.offset_left = -margin - width
-	panel.offset_right = -margin
-	panel.offset_top = top
-	panel.offset_bottom = top + height
 
 func message_width(message: String, width: float) -> float:
 	return clampf(message.length() * 7.0, 80.0, maxf(80.0, width - 66.0))
