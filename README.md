@@ -1,271 +1,229 @@
-# ![Pearl Quest — Group 6 Fish Game](docs/pearl-quest/cover.png)
-
 <p align="center">
-  <strong>Godot 4.7 &nbsp; · &nbsp; GDScript &nbsp; · &nbsp; Two players &nbsp; · &nbsp; Shared keyboard or LAN</strong>
+  <img src="docs/pearl-quest/cover.png" width="100%" alt="Pearl Quest — Orange and Blue swim toward a trail of pearls above the reef">
 </p>
 
+<h1 align="center">Pearl Quest</h1>
+<p align="center"><strong>Five pearls. Ninety seconds. Nobody leaves the reef alone.</strong></p>
+
 <p align="center">
-  <a href="#team">Team</a> &nbsp; · &nbsp;
-  <a href="#screenshots">Screenshots</a> &nbsp; · &nbsp;
-  <a href="#getting-started">Getting started</a> &nbsp; · &nbsp;
+  <a href="#download-and-play">Download</a> &nbsp; · &nbsp;
+  <a href="#multiplayer">Multiplayer</a> &nbsp; · &nbsp;
   <a href="#controls">Controls</a> &nbsp; · &nbsp;
   <a href="#stages">Stages</a> &nbsp; · &nbsp;
   <a href="#ocean-guide">Ocean Guide</a> &nbsp; · &nbsp;
+  <a href="#team">Team</a> &nbsp; · &nbsp;
   <a href="#development">Development</a>
 </p>
 
-**Pearl Quest** is a cooperative underwater adventure for two players. One fish holds a pressure plate while the other races to the gate with a shell key. At the next gate, they swap jobs.
+Orange can dash to a gate before the key expires. Blue can reveal the last pearl. To clear a stage, **both fish** must reach the exit with all five pearls collected and every gate open. The clock keeps ticking while the first fish waits.
 
-Each stage gives the team **90 seconds** to collect **five pearls**, open every gate and reach the exit together. The clock keeps ticking while the first fish waits for its partner.
+Play on one keyboard or connect two computers on the same network. Four stages take you from open water to a trench patrolled by a shark.
 
-## Team
+## Download and play
 
-| Group 6 member | Role | Contribution |
+**[Check GitHub Releases for desktop builds →](https://github.com/SanaMahmoodd/g6-fish-game/releases)**
+
+The desktop builds run without the Godot editor. Once published, they appear under **Assets** alongside the separate **Source code** archives.
+
+- **Windows (x86_64)**<br>
+  `PearlQuest-Windows.zip`<br>
+  Extract the entire ZIP, then run `PearlQuest.exe` from the extracted folder.
+- **macOS (Intel or Apple silicon)**<br>
+  `PearlQuest-macOS.zip`<br>
+  Unzip on a Mac and open the application inside.
+- **Linux (x86_64)**<br>
+  `PearlQuest-Linux.tar.gz`<br>
+  Extract the archive. Open a terminal in the `PearlQuest` folder and run `./PearlQuest.x86_64`.
+
+Keep the game files together. On Windows and Linux, the executable needs the NobodyWho library beside it, and Ocean Guide reads its model from `ai/models/`. On macOS, those files belong inside the app bundle.
+
+The **macOS build** uses an ad hoc signature and has no Apple notarization. Gatekeeper may block the downloaded app. Launch testing on a Mac is still pending. See [Godot’s macOS export notes](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html).
+
+## Multiplayer
+
+| One keyboard | Two computers on a LAN |
+| :--- | :--- |
+| Choose **Play**, enter the first player’s name and select **Play locally**. Add the second name in the waiting room. Select **Ready → Start Game** and choose a stage. | Use the same game version and local network. Player 1 selects **Play → Host Game**. Player 2 enters the eight-character room code or the host’s local IP and selects **Join Game**. Both select **Ready**. The host starts the game and picks a stage. |
+| ![Reef Lobby showing the local, host and join options](docs/pearl-quest/lobby.png) | ![Stage selection showing cleared, available and locked stages](docs/pearl-quest/stage-select.png) |
+
+**Seeing “Host is choosing”?** The guest waits while the host picks a stage. The room offers stages that both players have unlocked. A new save starts at **Sunlit Shoals**. Select **Replay** to revisit a completed stage.
+
+### Controls
+
+| Action | Player 1 · Orange | Player 2 · Blue |
 | :--- | :--- | :--- |
-| **Sana Saleh** | Team lead & UI/UX | Designed the menus, lobby, stage maps and results. Added individual player stats, stage progression and new reef hazards. |
-| **Hala Shream** | Gameplay & GDScript | Connected all four stages to the game logic, including movement, collisions, pearl collection, switches, gates and the shared timer. |
-| **Tariq Abu Alsuod** | Multiplayer | Built room codes, host and guest controls, real-time synchronization and disconnect handling with ENet. |
-| **Osaid Motawi** | AI integration | Built Ocean Guide, a local AI companion that answers questions and reacts to events during play. |
+| Swim on one keyboard | <kbd>WASD</kbd> | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
+| Use ability on one keyboard | <kbd>Space</kbd> | <kbd>M</kbd> |
+| Play on a LAN | Host · <kbd>WASD</kbd> + <kbd>Space</kbd> | Guest · <kbd>WASD</kbd> + <kbd>Space</kbd> |
+| Ability | **Speed Boost** doubles swimming speed. | **Pearl Radar** highlights remaining pearls. |
 
-## Screenshots
+Abilities last **3 seconds** and recharge for **15 seconds**. Press <kbd>Esc</kbd> to pause or resume. On a shared keyboard, press <kbd>V</kbd> to cycle views or use <kbd>1</kbd> for Orange, <kbd>2</kbd> for Blue and <kbd>3</kbd> for split view.
 
-| Reef Lobby | Stage selection |
+## Stages
+
+| Stage | What changes |
+| :--- | :--- |
+| **01 · Sunlit Shoals** | Split up to collect five pearls. Meet at the exit before the shared timer runs out. |
+| **02 · Kelp Crossing** | Find three regular pearls. Then stop on separate gold pearls at the same time. Watch the currents and the hook circles. |
+| **03 · Moonlit Grotto** | Open two gates. Each shell key lasts **7 seconds**. Swap jobs for the second gate, then take a side passage to the final pearl. |
+| **04 · Fangtooth Trench** | Pick up the key when your partner is ready. You have **5 seconds** to unlock the gate while avoiding the shark, hooks and pufferfish. |
+
+| Kelp Crossing · Linked pearls | Moonlit Grotto · Timed gate |
 | :---: | :---: |
-| ![Reef Lobby with Host Game, Join Game and Play locally options](docs/pearl-quest/lobby.png) | ![Two completed stages, Moonlit Grotto unlocked and Fangtooth Trench still locked](docs/pearl-quest/stage-select.png) |
-| **Kelp Crossing · Linked pearls** | **Moonlit Grotto · Timed gate** |
-| ![Orange and Blue hold separate gold pearls at opposite ends of Kelp Crossing](docs/pearl-quest/kelp-crossing.png) | ![Orange holds the plate while Blue waits beside the second gate with the shell key](docs/pearl-quest/moonlit-grotto.png) |
-| **Stage Clear · Individual scores** | **Game Over · Shared retry** |
-| ![Both fish celebrate a five-pearl clear with three pearls for Sana and two for Tariq](docs/pearl-quest/stage-clear.png) | ![Both fish look sad after a shark bite ends the attempt in stage four](docs/pearl-quest/game-over.png) |
+| ![The fish hold the two gold pearls on opposite sides of Kelp Crossing](docs/pearl-quest/kelp-crossing.png) | ![One fish holds the pressure plate while the other carries the key](docs/pearl-quest/moonlit-grotto.png) |
+
+**To open a gate**, one fish stays still on the pressure plate. The other takes the shell key, stops beside the gate and presses <kbd>E</kbd>. An expired key returns to its starting point.
 
 <details>
 <summary><strong>Watch the second gate open in Moonlit Grotto</strong></summary>
 
-Orange holds the plate at the top of the map. Blue swims up from below with the key and presses <kbd>E</kbd> at the gate. Once the gate opens, both players can leave their positions.
-
-![Gameplay clip of the two players opening the second gate and swimming through it](docs/pearl-quest/gate.gif)
+![Orange holds the plate as Blue opens the second gate and swims through](docs/pearl-quest/gate.gif)
 
 </details>
 
-## Getting started
+<details>
+<summary><strong>Hazards, retries and saved records</strong></summary>
 
-### Run the project
+- Rocks and closed gates block movement. You can swim through seaweed.
+- A green whirlpool is safe. Yellow warns of a change. Red pushes one fish back and costs the team two seconds.
+- Leave a marked hook circle within 1.5 seconds. Wait for the pufferfish to shrink before passing.
+- A hook strike, an inflated pufferfish, a shark bite or an empty clock ends the attempt for both players.
 
-1. Clone the repository and open the project folder.
+**Retry** resets the stage and its 90-second clock. Each win unlocks the next stage. The game stores progress, best times, the latest clear time and each fish’s pearl count in `user://pearl_quest.cfg`.
 
-   ```bash
-   git clone https://github.com/SanaMahmoodd/g6-fish-game.git
-   cd g6-fish-game
-   ```
+| Stage clear · Individual scores | Game over · Shared retry |
+| :---: | :---: |
+| ![The results show how the team split five pearls](docs/pearl-quest/stage-clear.png) | ![A shark bite ends the run for both players](docs/pearl-quest/game-over.png) |
 
-2. Check `addons/nobodywho/`. If the native library for your platform is missing, download [NobodyWho for Godot 13.0.0](https://github.com/nobodywho-ooo/nobodywho/releases/tag/nobodywho-godot-v13.0.0). Copy the matching library from the archive into that folder, beside `nobodywho.gdextension`.
-3. Import `project.godot` in **Godot 4.7**. Let the editor finish importing assets, then press <kbd>F5</kbd> to run `gameplay/Game.tscn`.
-
-The project loads the NobodyWho extension at startup. The separate [Ocean Guide model](#ocean-guide) is only needed for generated replies.
-
-### Share one keyboard
-
-Choose **Play → Play locally**. Enter both nicknames, select **Ready**, then **Start Game**. On a new save, choose **Sunlit Shoals**.
-
-### Connect two devices
-
-Both players need the same game version on the same Wi-Fi network or hotspot.
-
-1. The host chooses **Play → Host Game** and shares the eight-character room code.
-2. The guest enters the code in **Reef Lobby** and selects **Join Game**. The host’s local IP address also works.
-3. Both players select **Ready**. The host selects **Start Game** and chooses a stage that both players have unlocked.
-
-Rooms use **ENet over UDP port 7000**. Room codes work on the local network. The game has no public matchmaking server.
-
-## Controls
-
-| Action | Orange · Player 1 | Blue · Player 2 |
-| :--- | :--- | :--- |
-| Swim on a shared keyboard | <kbd>WASD</kbd> | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> |
-| Use ability on a shared keyboard | <kbd>Space</kbd> | <kbd>M</kbd> |
-| Swim on LAN | <kbd>WASD</kbd> as host | <kbd>WASD</kbd> as guest |
-| Use ability on LAN | <kbd>Space</kbd> | <kbd>Space</kbd> |
-| Ability effect | **Speed Boost** doubles swimming speed. | **Pearl Radar** highlights the remaining pearls. |
-
-Each ability lasts **3 seconds** and then takes **15 seconds** to recharge.
-
-- **Open a gate** — One fish stays still on the pressure plate. The key holder stops beside the gate and presses <kbd>E</kbd>. If the key expires, it returns to its starting point.
-- **Pause or resume** — Press <kbd>Esc</kbd>.
-- **Change the local view** — Press <kbd>V</kbd> to cycle, or use <kbd>1</kbd> for Orange, <kbd>2</kbd> for Blue and <kbd>3</kbd> for split view.
-
-## Stages
-
-| Stage | Difficulty | What the team needs to do |
-| :--- | :--- | :--- |
-| **01 · Sunlit Shoals** | Calm | Split up to collect the pearls, then meet at the exit. Either fish can collect a regular pearl. |
-| **02 · Kelp Crossing** | Tricky | Collect three regular pearls. To claim the gold pair, swim to opposite ends of the map and hold one gold pearl each at the same time. Watch for hooks and changing currents. |
-| **03 · Moonlit Grotto** | Hard | Open two gates with a **7-second** key for each. Swap the key and plate roles at the second gate. Take a side passage to the last pearl and wait for the pufferfish to shrink. |
-| **04 · Fangtooth Trench** | Expert | Open the gate within **5 seconds** of picking up the key. Time the crossing between shark patrols while avoiding hooks and spikes. |
-
-### Surviving the reef
-
-- **Rocks and closed gates** block the path. Fish can swim through seaweed.
-- **Whirlpools** change from green to yellow to red. Green is safe. Yellow warns that the current is changing. Red pushes a fish back and costs the team **2 seconds**.
-- **Hooks** give **1.5 seconds** of warning. Leave the marked circle before the hook lands.
-- **A hook strike, an inflated pufferfish or a shark bite** ends the attempt for both players. Running out of time does the same.
-
-### Progress and records
-
-Only the first stage is open on a new save. Each win unlocks the next stage. The game stores the best time, latest clear time and each fish’s pearl count in `user://pearl_quest.cfg`. LAN rooms only offer stages both players can enter.
-
-**Retry** sends both fish back to their starting positions with 90 seconds on the clock. Pearls, keys and gates reset. Completed stages and best times stay saved.
-
+</details>
 
 ## Ocean Guide
 
-Ocean Guide is a local AI-powered chatbot and dynamic gameplay companion built with **NobodyWho 13.0.0** and **Qwen3-1.7B**. Inference runs on the CPU without external API keys or cloud services.
+Select **Ocean Guide** during a dive to ask the reef’s AI companion for help. Opening the chat pauses movement, hazards, the shared clock and the shell key countdown for both players. Your partner sees a notice. If both players open chat, the dive resumes when the last panel closes.
 
-### Model Setup
+![Example from the multiplayer demo showing the partner notification and the host asking Ocean Guide who they are](docs/pearl-quest/ocean-guide.jpg)
 
-1. Obtain the Qwen3-1.7B Q4_K_M GGUF model.
-2. Create the `ai/models/` directory if necessary.
-3. Place the model at `ai/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf`.
-4. Run the game and open Ocean Guide during gameplay.
+| Try asking | What to check |
+| :--- | :--- |
+| “How many pearls have we collected so far?” | Compare the reply with **Team pearls**, then collect another pearl and ask again. |
+| “Who am I?” | In a LAN room, compare the answer with the **You** marker and your host or guest role. |
+| “How do we open the gate?” | In Moonlit Grotto, ask again after the first gate. The players must swap jobs. |
 
-GGUF model files are excluded from Git because of their size. Each LAN device needs its own model file and the NobodyWho native library for its platform.
+**NobodyWho 13.0.0** runs **Qwen3-1.7B** locally on the CPU. The game supplies the current stage, player roles, objectives and hazards so the guide can explain the next move. It also reacts to important events and the result of a dive. No cloud account or API key is required.
 
-### AI Features
+Each LAN device generates its own replies. Players may see different wording. On a shared keyboard the guide cannot tell which player typed a question. Use the map and counters to check a hint if it seems out of date.
 
-- Context-aware chat and automatic gameplay reactions generated by the local LLM.
-- Stage-specific guidance based on current objectives, shared pearl counts, player identities, abilities, gate roles and hazards.
-- Separate victory and defeat reactions based on the actual game result, cause and affected player when known.
-- Asynchronous inference, structured JSON validation, response caching, rate limiting and timeout handling.
-- Cancellation of outdated events and removal of obsolete key guidance.
+<details>
+<summary><strong>How Ocean Guide works</strong></summary>
 
-The game supplies deterministic rules and live facts to the model; it does not substitute predefined gameplay answers or automatic NPC dialogue for model generation. Technical status and error messages are separate from generated dialogue.
+[GameContext](ai/core/GameContext.gd) reads a game snapshot. [GameKnowledge](ai/core/GameKnowledge.gd) supplies the rules and [HintEngine](ai/core/HintEngine.gd) identifies the next objective. [OceanPrompt](ai/prompts/OceanPrompt.gd) selects the facts for the question.
 
-### AI Architecture
+[AIService](autoload/AIService.gd) runs inference and validates the response. [OceanEvents](ai/core/OceanEvents.gd) prioritizes reactions and cancels stale events. [OceanGuideUI](ai/ui/OceanGuideUI.gd) displays replies and removes obsolete key hints.
 
-![Ocean Guide AI Architecture](Ocean%20Guide%20AI%20Architecture%20Infographic.png)
+- Model loading has a **30-second** limit. If a player question triggers a load that returns no worker, the service can retry once within that deadline.
+- Each generation attempt has its own **30-second** limit. A timed-out worker is retired. A later request can initialize a fresh one.
+- Player requests are spaced two seconds apart. The cache holds up to 50 prompt-specific responses for 30 seconds. Event reactions bypass it.
+- The service checks JSON structure and runs extra checks for gate instructions. Model answers can still be inaccurate.
 
-```mermaid
-flowchart LR
-    Q[Player question] --> S[AIService]
-    G[GameManager snapshot] --> C[GameContext]
-    G --> E[OceanEvents]
-    C --> P[OceanPrompt]
-    K[GameKnowledge] --> P
-    H[HintEngine: objective facts] --> P
-    E --> S
-    S --> P
-    P --> L[NobodyWho / Qwen3]
-    L --> V[JSON validation]
-    V --> U[Ocean Guide UI]
-```
+![Ocean Guide architecture showing the game context, generation and display flow](Ocean%20Guide%20AI%20Architecture%20Infographic.png)
 
-The service builds a focused prompt from relevant rules and state, generates a response locally, validates its JSON structure and delivers the message only when appropriate. The context and hint components supply facts, not final NPC dialogue.
+</details>
 
-### AI Components
+## Team
 
-| File | Responsibility |
-| --- | --- |
-| `autoload/AIService.gd` | Local inference, request lifecycle, response cache and JSON validation |
-| `ai/core/GameContext.gd` | Live gameplay state and player identity |
-| `ai/core/GameKnowledge.gd` | Game mechanics and stage-specific rule sections |
-| `ai/core/HintEngine.gd` | Current objective facts for the LLM |
-| `ai/core/OceanEvents.gd` | Event facts, priorities and stale-event cancellation |
-| `ai/prompts/OceanPrompt.gd` | Focused prompts and response format |
-| `ai/ui/OceanGuideUI.gd` | Chat, result messages and obsolete key-message cleanup |
+**Group 6 · Artificial Intelligence and Games**
 
-### Performance and Reliability
-
-- Request timeout: 10 seconds; player request rate limit: 2 seconds.
-- Response cache: 30-second lifetime, maximum 50 entries, keyed by the selected prompt.
-- Dynamic reactions bypass the cache; model conversation history is reset between requests.
-- Responses for obsolete gameplay events are discarded, including expired or replaced key instructions.
-- Valid JSON is a structural check, not a guarantee of factual correctness.
-
-### Multiplayer Compatibility
-
-Ocean Guide reads the synchronized game state, including the local player's slot and nickname. Each LAN device generates its own dialogue locally; the wording may differ between devices. Shared keyboard mode does not assume which player typed a question.
-
-### Testing and Results
-
-| Test | How to run | Purpose |
-| --- | --- | --- |
-| AI smoke | Open `tests/AISmokeTest.tscn` and press F6 | Rules and context checks |
-| Model integration | Run `tests/AIIntegration.tscn` with the GGUF installed | Real model responses, events, cache, parser and cancellation |
-| Live AI | Press H during gameplay with chat unfocused | Observe context, generated output and timing |
-| Gameplay smoke | Open `tests/GameSmoke.tscn` and press F6 | Gameplay routes and mechanics |
-
-Final verification on the development computer (Godot 4.7.2, CPU inference), compared with the same V9 test cases:
-
-| Metric | V9 | Final |
-| --- | ---: | ---: |
-| Correct chat responses | 14/19 (73.7%) | 18/19 (94.7%) |
-| Correct automatic reactions | 13/16 | 16/16 |
-| Mean request latency | 3,953 ms | 2,380 ms |
-| Mean chat request latency | 4,702 ms | 2,164 ms |
-| Timeouts (matched cases) | 1/35 | 0/35 |
-| Production AI source lines | 1,829 | 1,542 |
-
-The final AI smoke suite passed 26/26 checks; the gameplay smoke suite reported zero failures. All 37 completed final model generations (including two additional role checks) had valid JSON. Semantic accuracy was evaluated against expected gameplay facts in the recorded responses, not inferred from JSON validity alone.
-
-See [test results](docs/ai-testing/AI_TEST_RESULTS.md), [benchmark](docs/ai-testing/AI_BENCHMARK.md), [change log](docs/ai-testing/AI_CHANGELOG.md) and [final summary with reproduction commands](docs/ai-testing/AI_FINAL_SUMMARY.md). The [integration test notes](tests/AIResults.md) describe the test method.
-
-### Known Limitations
-
-- Local model accuracy and latency may vary; the final before-key next-step answer was incomplete.
-- Two simultaneous processes on one computer finished six sampled requests, with four semantically correct responses. Concurrent inference reduces timing margin, particularly for five-second keys.
-- Automated integration tests use controlled snapshots and simulated LAN roles. Earlier gameplay tested LAN connectivity, but the final optimized version has not been verified in a connected LAN match on separate devices.
-- Reactions may become obsolete before generation completes and are discarded rather than replaced with fixed gameplay dialogue.
+| Member | Role | Contribution |
+| :--- | :--- | :--- |
+| **Sana Saleh** | Team lead & UI/UX | Menus, lobby, stage maps, results, player stats, progression and reef hazards. |
+| **Hala Shream** | Gameplay & GDScript | Movement, collisions, pearl collection, gate puzzles and the shared clock across four stages. |
+| **Tariq Abu Alsuod** | Multiplayer & networking | LAN rooms, host and guest input, state synchronization and disconnect handling. |
+| **Osaid Motawi** | AI integration | Ocean Guide, contextual prompts, event reactions and model evaluation. |
 
 ## Development
 
 <details>
-<summary><strong>Interface and player feedback</strong></summary>
+<summary><strong>Run the game from source</strong></summary>
 
-The main menu introduces the controls through **How to play**. Players can use <kbd>Tab</kbd> and <kbd>Enter</kbd> to navigate, adjust sound and motion in **Settings**, or select **Exit game**. The confirmation starts on **Keep playing** to prevent an accidental exit.
+Use **Godot 4.7.2** with the standard GDScript editor.
 
-During a stage, the crew panel shows each fish’s name, pearl count and current role alongside the team total. When one fish reaches the exit, the counter shows **1/2** and the clock continues. The results screen shows who collected the pearls, who helped with the gate and how each player used their ability.
+```bash
+git clone https://github.com/SanaMahmoodd/g6-fish-game.git
+cd g6-fish-game
+```
 
-The scenes in `fish_ui/` share a pixel font, button styles, focus states, music and animated swimmers. The interface preview uses Godot scenes and built-in signals. Gameplay scripts in `gameplay/` connect those screens to live game state.
+1. Download [NobodyWho for Godot 13.0.0](https://github.com/nobodywho-ooo/nobodywho/releases/tag/nobodywho-godot-v13.0.0). Copy the native library for your platform from `bin/addons/nobodywho/` into `addons/nobodywho/`. Keep the project’s `nobodywho.gdextension` file.
+2. Download [Qwen3-1.7B Q4_K_M](https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/blob/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf) and save it as `ai/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf`. The model is about 1.2 GiB and is excluded from Git.
+3. Import `project.godot`, wait for the assets to finish importing and press <kbd>F5</kbd> to run [the main scene](gameplay/Game.tscn).
 
-</details>
-
-<details>
-<summary><strong>Project structure and team contributions</strong></summary>
-
-| Area | Main files | Responsibility |
-| :--- | :--- | :--- |
-| Interface | `fish_ui/`, `gameplay/CrewHud.gd`, `gameplay/DiveDisplay.gd` | Menus, animated swimmers, audio, player stats and local views. |
-| Game flow | `gameplay/Game.gd`, `gameplay/StageBook.gd`, `gameplay/SaveManager.gd` | Lobby, stage selection, results, unlocks and saved records. |
-| Simulation | `autoload/GameManager.gd`, `autoload/Grid.gd`, `gameplay/LocalInputController.gd` | Movement, collisions, input, team objectives and the shared clock. |
-| Hazards | `gameplay/ReefDanger.gd`, `gameplay/TideField.gd`, `gameplay/Shark.gd` | Hooks, pufferfish, currents and shark patrols. |
-| Multiplayer | `autoload/NetworkManager.gd` | Room codes, connections, ready states, player requests and synchronization. |
-| Ocean Guide | `autoload/AIService.gd`, `ai/core/`, `ai/prompts/`, `ai/ui/` | Local inference, game context, hints, event reactions and chat. |
-
-**Merged work** · [UI/UX #3](https://github.com/SanaMahmoodd/g6-fish-game/pull/3) · [Gameplay #4](https://github.com/SanaMahmoodd/g6-fish-game/pull/4) · [Ocean Guide #5](https://github.com/SanaMahmoodd/g6-fish-game/pull/5) · [Multiplayer #6](https://github.com/SanaMahmoodd/g6-fish-game/pull/6) · [Changing Tides #7](https://github.com/SanaMahmoodd/g6-fish-game/pull/7)
+The native extension loads at startup. Ocean Guide needs the model to generate replies. On LAN, set up both machines.
 
 </details>
 
 <details>
-<summary><strong>Multiplayer synchronization</strong></summary>
+<summary><strong>Export desktop builds</strong></summary>
 
-The host runs the simulation and checks movement, ability, gate and pause requests from the guest. It sends **20 snapshots per second**. The guest interpolates movement between updates and rejects older sequence numbers and snapshots from previous attempts.
+These steps assume [export_presets.cfg](export_presets.cfg) lists all three desktop targets and the **Pearl Quest Export** plugin is installed under `addons/pearl_export/`.
 
-Both players see the same hazard timing. Reliable messages carry pauses and final results, including the cause of a loss and the player caught. The time display shows the connection delay.
+1. Install the matching Godot export templates in **Editor → Manage Export Templates**. Add the NobodyWho libraries for each target to `addons/nobodywho/` on the build machine.
+2. Confirm the export plugin is enabled and the GGUF is present. The plugin copies the model as a separate file so the native library can read it from disk.
+3. In **Project → Export**, pick the platform and select **Export Project** with **Export With Debug** off. Use a separate output folder for each platform outside the repository.
 
-If the guest leaves, the host can reuse the same room. If the host leaves, the guest returns to the lobby with a message.
+| Target | What to package |
+| :--- | :--- |
+| Windows x86_64 | With **Embed PCK** enabled, zip `PearlQuest.exe`, the Windows `.dll` and the full `ai/` folder together. |
+| macOS Universal | Include the Intel and Apple silicon `.dylib` files. Export directly to ZIP and keep the original ZIP intact. The model belongs in the app’s `Contents/Resources/ai/models/` folder. |
+| Linux x86_64 | Package `PearlQuest.x86_64` with its executable permission, the Linux `.so` and the full `ai/` folder in a `.tar.gz` archive. |
+
+Before publishing, extract each package on its target OS. Start a stage, ask Ocean Guide for the current pearl count, reconnect a guest and check that both players see the same progress.
 
 </details>
 
 <details>
-<summary><strong>Interface preview and tests</strong></summary>
+<summary><strong>Multiplayer and project structure</strong></summary>
 
-| Check | How to run it | What to look for |
-| :--- | :--- | :--- |
-| UI preview | Open `fish_ui/ui_preview.tscn` and press <kbd>F6</kbd>. | Use **Screens** to inspect layouts and transitions. Use <kbd>F5</kbd> for the playable campaign. |
-| Gameplay | Open `tests/GameSmoke.tscn` and press <kbd>F6</kbd>. | The suite covers all four maps, collisions, gates, retries and save data. Look for `Gameplay smoke suite finished with 0 failure(s).` in Output. |
-| Multiplayer | Under **Debug → Customize Run Instances**, enable two instances. Disable **Embed Game on Next Play** and press <kbd>F5</kbd>. | Host in one window and join from the other. Give each window focus to move its fish. Check both screens after collecting a pearl and pausing. |
-| AI hints | Open `tests/AISmokeTest.tscn` and press <kbd>F6</kbd>. | Check the 26 AI smoke assertions in Output. |
-| Model integration | Open `tests/AIIntegration.tscn` and press <kbd>F6</kbd> with the model installed. | Review actual generated responses and test results; see the AI testing documentation. |
-| Live AI | With the model installed, press <kbd>H</kbd> during a stage while chat is unfocused. | Review the response time, game context, hint and timer progression in Output. |
+[NetworkManager](autoload/NetworkManager.gd) uses ENet over UDP port 7000. The host validates movement, abilities, gates and pause requests. It sends snapshots about 20 times per second. The guest interpolates movement and discards updates from earlier attempts. Both players receive the final result.
+
+If the guest leaves, the host can reuse the room. If the host leaves, the guest returns to the lobby. To test on one computer, start two copies, host in one and join with `127.0.0.1` in the other. Give a window keyboard focus before moving its fish. Running two local models can slow down replies.
+
+| Area | Entry points |
+| :--- | :--- |
+| Menus and HUD | [UI scenes](fish_ui/), [CrewHud](gameplay/CrewHud.gd), [DiveDisplay](gameplay/DiveDisplay.gd) |
+| Stage flow and records | [Game](gameplay/Game.gd), [StageBook](gameplay/StageBook.gd), [SaveManager](gameplay/SaveManager.gd) |
+| Movement and objectives | [GameManager](autoload/GameManager.gd), [Grid](autoload/Grid.gd), [LocalInputController](gameplay/LocalInputController.gd) |
+| Hazards | [ReefDanger](gameplay/ReefDanger.gd), [TideField](gameplay/TideField.gd), [Shark](gameplay/Shark.gd) |
+
+**Project history** · [UI/UX #3](https://github.com/SanaMahmoodd/g6-fish-game/pull/3) · [Gameplay #4](https://github.com/SanaMahmoodd/g6-fish-game/pull/4) · [Ocean Guide #5](https://github.com/SanaMahmoodd/g6-fish-game/pull/5) · [Multiplayer #6](https://github.com/SanaMahmoodd/g6-fish-game/pull/6) · [Progression #7](https://github.com/SanaMahmoodd/g6-fish-game/pull/7) · [Reef hazards #8](https://github.com/SanaMahmoodd/g6-fish-game/pull/8) · [AI tests #9](https://github.com/SanaMahmoodd/g6-fish-game/pull/9) · [Shared pause #10](https://github.com/SanaMahmoodd/g6-fish-game/pull/10) · [Chat layout #11](https://github.com/SanaMahmoodd/g6-fish-game/pull/11)
 
 </details>
 
-<p align="center"><a href="#team">Group 6</a> &nbsp; · &nbsp; <a href="https://github.com/SanaMahmoodd/g6-fish-game">Pearl Quest on GitHub</a></p>
+<details>
+<summary><strong>Tests and measured results</strong></summary>
+
+Open a test scene in Godot and press <kbd>F6</kbd> unless the check specifies two processes.
+
+| Check | What it covers |
+| :--- | :--- |
+| [Gameplay smoke](tests/GameSmoke.tscn) | Routes through all four stages, gates, collisions, saved records and retries. |
+| [AI smoke](tests/AISmokeTest.tscn) | 26 checks covering context, game rules and prompt construction. |
+| [Model integration](tests/AIIntegration.tscn) | Generated responses, event handling, caching and cancellation with the GGUF installed. |
+| [Chat and pause](tests/AIPause.tscn) | Run the host and guest in separate processes. Check shared pause, key timing, layout, disconnects and replies. |
+| [Interface preview](fish_ui/ui_preview.tscn) | Inspect individual screens and transitions. Use <kbd>F5</kbd> for the campaign. |
+| Live AI | Press <kbd>H</kbd> during play with chat unfocused to inspect the context and generated replies in Output. |
+
+For the chat test, run each command in a separate terminal from the project root with Godot on your PATH. Start the host first.
+
+```bash
+godot --headless --path . res://tests/AIPause.tscn -- host
+godot --headless --path . res://tests/AIPause.tscn -- guest
+```
+
+The team’s [recorded benchmark](docs/ai-testing/AI_BENCHMARK.md) scored **18/19** chat answers and **16/16** automatic reactions on one development computer. The mean request time across the 35 matched cases was **2.38 seconds**. One answer about preparing for a gate missed a step. Those figures describe the recorded run under its earlier timeout settings. Performance varies by device.
+
+In a headless run on Godot 4.7.2, all 26 AI smoke checks passed and the gameplay suite completed all four stages with zero failures. A separate two-process test confirmed that chat pauses and resumes the shared simulation. The panel size checks failed at 640 × 360 and 960 × 540. Verify the on-screen layout on smaller windows and test LAN play on separate devices before release.
+
+[Expected answers and results](docs/ai-testing/AI_TEST_RESULTS.md) · [Test method](tests/AIResults.md) · [Change log](docs/ai-testing/AI_CHANGELOG.md) · [Reproduction notes](docs/ai-testing/AI_FINAL_SUMMARY.md)
+
+</details>
+
+<p align="center"><strong>Pearl Quest</strong> &nbsp; · &nbsp; Group 6 &nbsp; · &nbsp; <a href="#download-and-play">Back to downloads ↑</a></p>

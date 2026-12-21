@@ -50,13 +50,22 @@ func _trace(message: String) -> void:
 	# The two game windows write to the same Godot Output panel.
 	print("[AIService pid=%d] %s" % [OS.get_process_id(), message])
 
+func _model_file() -> String:
+	if OS.has_feature("editor"):
+		return ProjectSettings.globalize_path(MODEL_PATH)
+	var base := OS.get_executable_path().get_base_dir()
+	if OS.has_feature("macos"):
+		base = base.get_base_dir().path_join("Resources")
+	return base.path_join(MODEL_PATH.trim_prefix("res://"))
+
 # Model initialization
 func initialize(retry_empty_load := false) -> bool:
 	if is_ready:
 		return true
-	if not FileAccess.file_exists(MODEL_PATH):
+	var path := _model_file()
+	if not FileAccess.file_exists(path):
 		load_issue = "Ocean Guide's model file is missing."
-		_trace("Model file missing at " + MODEL_PATH)
+		_trace("Model file missing at " + path)
 		push_error("[AIService] Model not found.")
 		return false
 
@@ -82,7 +91,7 @@ func _expire_load() -> void:
 
 func _create_worker():
 	return await NobodyWhoChat.create(
-		ProjectSettings.globalize_path(MODEL_PATH),
+		_model_file(),
 		{
 			"use_gpu": false,
 			"n_ctx": 4096,

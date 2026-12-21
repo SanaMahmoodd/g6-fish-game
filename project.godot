@@ -10,9 +10,17 @@ config_version=5
 
 [application]
 
-config/name="Fish Game - Pearl Quest UI"
+config/name="Pearl Quest"
 run/main_scene="res://gameplay/Game.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Fish Game - Pearl Quest UI"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.0156863, 0.129412, 0.180392, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="res://fish_ui/branding/PearlQuestBoot.png"
+config/icon="res://fish_ui/branding/PearlQuest.png"
+config/windows_native_icon="res://fish_ui/branding/PearlQuest.ico"
+config/custom_user_dir_name.linux="godot/app_userdata/Fish Game - Pearl Quest UI"
 
 [autoload]
 
@@ -28,6 +36,10 @@ NetworkManager="*uid://ip6h81jetw2"
 [display]
 
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/pearl_export/plugin.cfg")
 
 [input]
 
@@ -86,3 +98,5 @@ interact={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
